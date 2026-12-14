@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <title>Cram 120 · Castellano + Valencià</title>
+  <style>
+    :root {
+      --bg:#f4f6fb; --panel:#ffffff; --panel2:#edf1ff; --text:#17233c;
+      --muted:#68758e; --line:#dfe5f0; --accent:#4b5de5; --violet:#7456dc;
+      --good:#16845c; --bad:#d8435c; --warn:#a86a00; --radius:22px;
+    }
+    * { box-sizing:border-box; }
+    html,body { height:100%; }
+    body {
+      margin:0; background:var(--bg); color:var(--text); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      overflow:hidden;
+    }
+    button,select { font:inherit; }
+    button { cursor:pointer; }
+    .app { height:100dvh; display:grid; grid-template-rows:auto auto auto auto minmax(0,1fr) auto; }
+    .topbar {
+      display:flex; align-items:center; gap:8px; padding:max(10px,env(safe-area-inset-top)) 12px 8px;
+      background:rgba(255,255,255,.94); border-bottom:1px solid var(--line); backdrop-filter:blur(14px);
+    }
+    .brand { font-weight:900; letter-spacing:-.5px; margin-right:auto; white-space:nowrap; }
+    .brand span { color:var(--accent); }
+    .subject-switch { display:flex; gap:4px; }
+    .subject-switch button,.icon-btn,.topic,.toggle {
+      border:1px solid var(--line); background:#f7f8fc; color:var(--text); border-radius:12px;
+    }
+    .subject-switch button { height:40px; padding:0 10px; font-weight:800; }
+    .subject-switch button.active { border-color:#cdd4ff; background:#edf0ff; color:#3949bd; }
+    .icon-btn { min-width:42px; height:42px; display:grid; place-items:center; }
+    .timer-wrap { display:flex; align-items:center; gap:5px; }
+    #timerDisplay { min-width:54px; text-align:center; font-weight:900; font-variant-numeric:tabular-nums; }
+    .player-bar { display:flex; align-items:center; gap:10px; padding:7px 12px; background:#fafbfe; border-bottom:1px solid var(--line); font-size:12px; }
+    .level-chip { flex:none; color:#956000; font-weight:950; white-space:nowrap; }
+    .xp-track { height:7px; flex:1; min-width:35px; overflow:hidden; background:#e4e8f2; border-radius:999px; }
+    .xp-track i { display:block; height:100%; width:0; background:linear-gradient(90deg,#f3b443,#e99130); transition:width .25s; }
+    .xp-label { flex:none; font-variant-numeric:tabular-nums; color:#956000; font-weight:800; white-space:nowrap; }
+    .site-time { flex:none; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .topicbar {
+      display:flex; gap:8px; overflow-x:auto; padding:10px 12px; border-bottom:1px solid var(--line); background:#fff;
+      scrollbar-width:none;
+    }
+    .topicbar::-webkit-scrollbar { display:none; }
+    .topic { flex:none; height:36px; padding:0 12px; font-weight:700; white-space:nowrap; }
+    .topic.active { background:#edf0ff; border-color:#cdd4ff; color:#3949bd; }
+    .modebar { display:flex; gap:8px; padding:8px 12px; background:#fff; border-bottom:1px solid var(--line); }
+    .modebar button { min-height:38px; padding:0 14px; border:1px solid var(--line); border-radius:11px; background:#f7f8fc; color:var(--muted); font-weight:850; }
+    .modebar button.active { background:#edf0ff; border-color:#cdd4ff; color:#3949bd; }
+    main { min-height:0; overflow-y:auto; padding:clamp(16px,4vw,36px) 16px 24px; display:flex; flex-direction:column; justify-content:center; }
+    .status-row { display:flex; align-items:center; gap:10px; width:100%; max-width:790px; margin:0 auto 14px; color:var(--muted); font-size:13px; }
+    .status-count { flex:none; color:#35425c; font-weight:850; white-space:nowrap; }
+    .status-accuracy { flex:none; white-space:nowrap; }
+    .answer-tip { margin:12px 0 0; color:var(--muted); font-size:12px; text-align:center; }
+    .progress { height:7px; flex:1; background:#e4e8f2; border-radius:999px; overflow:hidden; }
+    .progress > i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--violet)); border-radius:inherit; transition:.25s; }
+    .toggle { height:38px; display:flex; align-items:center; gap:7px; padding:0 9px; }
+    .toggle.active { border-color:#f1bac4; color:#a8243e; background:#fff1f3; }
+    .badge { min-width:20px; height:20px; padding:0 6px; border-radius:999px; display:grid; place-items:center; background:#fce0e5; color:#a8243e; font-size:12px; font-weight:900; }
+    .card {
+      max-width:790px; margin:0 auto; background:var(--panel);
+      border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 16px 48px rgba(26,42,82,.08);
+      padding:clamp(20px,4vw,34px);
+    }
+    .eyebrow { display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+    .box { border:1px solid #dfe3fa; border-radius:999px; padding:5px 10px; color:#5260c8; background:#f4f5ff; text-transform:none; letter-spacing:0; font-weight:800; }
+    h1 { margin:18px 0 24px; font-size:clamp(22px,5.5vw,34px); line-height:1.25; letter-spacing:-.025em; }
+    .options { display:grid; gap:9px; }
+    .option {
+      min-height:62px; width:100%; border:1px solid var(--line); border-radius:15px; background:#fafbfe;
+      color:var(--text); text-align:left; padding:12px 14px; display:flex; align-items:center; gap:11px;
+      transition:.16s; line-height:1.25;
+    }
+    .option:hover { border-color:#aab4f5; background:#f4f5ff; transform:translateY(-1px); }
+    .key { flex:none; width:30px; height:30px; border:1px solid #e0e5ef; border-radius:9px; background:#fff; display:grid; place-items:center; font-weight:900; color:#56627c; }
+    .option.correct { border-color:#72c6a5; background:#effaf5; color:#126b4a; }
+    .option.wrong { border-color:#e9a1ae; background:#fff2f4; color:#a8243e; }
+    .option.dim { opacity:.58; }
+    .option.correct .key { background:#dcf4e9; border-color:#b1e3cc; color:#126b4a; }
+    .option.wrong .key { background:#fde1e6; border-color:#f2c0c8; color:#a8243e; }
+    .reveal { display:none; margin-top:20px; border-top:1px solid var(--line); padding-top:18px; }
+    .reveal.show { display:block; animation:rise .22s ease-out; }
+    .result-banner { padding:11px 13px; margin-bottom:13px; border-radius:11px; font-weight:850; }
+    .result-banner.correct { color:#126b4a; background:#e9f8f0; }
+    .result-banner.incorrect { color:#a8243e; background:#fff0f2; }
+    @keyframes rise { from { opacity:0; transform:translateY(5px); } }
+    .rule { color:#4e56bd; font-weight:900; margin-bottom:7px; }
+    .contrast { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .contrast div { border-radius:12px; padding:12px; background:#f8f9fc; border:1px solid var(--line); line-height:1.45; }
+    .contrast b { display:block; margin-bottom:4px; }
+    .right { color:var(--good); } .trap { color:var(--bad); }
+    .hook { margin-top:8px; padding:11px 12px; border-radius:10px; background:#f1f3ff; color:#39458a; }
+    .confidence { display:flex; gap:8px; margin-top:10px; }
+    .confidence button { flex:1; min-height:44px; border:1px solid var(--line); background:#f8f9fc; color:var(--text); border-radius:11px; }
+    .confidence button.active { border-color:#b8c0ff; background:#eff0ff; color:#3949bd; }
+    .bottom {
+      display:grid; grid-template-columns:52px 1fr 52px; gap:8px; padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+      background:rgba(255,255,255,.97); border-top:1px solid var(--line); box-shadow:0 -8px 28px rgba(26,42,82,.05);
+    }
+    .bottom button { height:54px; border:1px solid var(--line); border-radius:14px; background:#f7f8fc; color:var(--text); font-weight:850; }
+    #nextBtn { background:var(--accent); color:#fff; border-color:var(--accent); box-shadow:0 5px 14px rgba(75,93,229,.2); }
+    #nextBtn:disabled { opacity:.55; cursor:not-allowed; box-shadow:none; }
+    .drawer-backdrop { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.62); opacity:0; pointer-events:none; transition:.2s; }
+    .drawer-backdrop.open { opacity:1; pointer-events:auto; }
+    .drawer {
+      position:absolute; left:0; right:0; bottom:0; height:min(85dvh,760px); border-radius:24px 24px 0 0;
+      background:#f9faff; border-top:1px solid var(--line); transform:translateY(100%); transition:.25s; display:flex; flex-direction:column;
+    }
+    .drawer-backdrop.open .drawer { transform:translateY(0); }
+    .drawer-head { display:flex; align-items:center; gap:8px; padding:12px 14px 8px; border-bottom:1px solid var(--line); }
+    .drawer-head h2 { margin:0 auto 0 4px; font-size:18px; }
+    .theory-tabs { display:flex; gap:7px; overflow-x:auto; padding:8px 14px; }
+    .theory-tabs button { flex:none; height:38px; padding:0 12px; border:1px solid var(--line); background:var(--panel); color:var(--text); border-radius:10px; }
+    .theory-tabs button.active { border-color:var(--accent); color:var(--accent); }
+    #theoryContent { overflow-y:auto; padding:8px 14px calc(20px + env(safe-area-inset-bottom)); }
+    .theory-section { margin-bottom:10px; border:1px solid var(--line); border-radius:14px; background:var(--panel); padding:13px; }
+    .theory-section h3 { margin:0 0 8px; }
+    .theory-section p { color:#45516a; line-height:1.55; }
+    .theory-section code { color:#3444b0; background:#eff1ff; padding:2px 5px; border-radius:5px; }
+    .summary { text-align:center; }
+    .summary h1 { margin-top:4px; }
+    .score { font-size:56px; font-weight:950; color:var(--accent); }
+    .summary-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:14px 0; }
+    .summary-grid div { background:#f8f9fc; border:1px solid var(--line); border-radius:12px; padding:10px 5px; }
+    .summary-grid b { display:block; font-size:20px; }
+    .summary-actions { display:grid; gap:8px; }
+    .summary-actions button { min-height:52px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--text); font-weight:900; }
+    #drillMissed { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .flash-card { min-height:min(480px,58dvh); display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; user-select:none; }
+    .flash-face { display:flex; flex:1; flex-direction:column; justify-content:center; padding:24px 0; text-align:center; }
+    .flash-face-label { margin-bottom:16px; color:var(--accent); font-size:12px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; }
+    .flash-prompt { max-width:650px; margin:0 auto; font-size:clamp(24px,5vw,38px); line-height:1.3; font-weight:850; letter-spacing:-.025em; }
+    .flash-hint { margin-top:22px; color:var(--muted); font-size:14px; }
+    .flash-answer { display:none; margin:18px auto 0; max-width:650px; color:#45516a; font-size:17px; line-height:1.6; text-align:left; }
+    .flash-answer.show { display:block; animation:rise .2s ease-out; }
+    .flash-answer p { margin:0 0 12px; }
+    .flash-markers { display:flex; gap:10px; margin-top:20px; }
+    .flash-markers button { flex:1; min-height:50px; border:1px solid var(--line); border-radius:13px; font-weight:900; }
+    .flash-again { background:#fff1f3; color:#a8243e; border-color:#f1bac4!important; }
+    .flash-remember { background:#e9f8f0; color:#126b4a; border-color:#9bd9ba!important; }
+    .flash-stats { display:flex; justify-content:space-between; gap:8px; margin-top:14px; color:var(--muted); font-size:13px; }
+    .flash-summary { text-align:center; }
+    @media (max-width:720px) {
+      .topbar { padding-left:8px; padding-right:8px; }
+      .brand { display:none; }
+      .subject-switch { flex:1; min-width:0; }
+      .subject-switch button { flex:1; min-width:0; padding:0 4px; font-size:12px; }
+      .timer-wrap { gap:3px; }
+      #timerDisplay { min-width:43px; font-size:12px; }
+      .timer-wrap .icon-btn { min-width:36px; width:36px; height:38px; }
+      .player-bar { padding:7px 9px; gap:7px; font-size:11px; }
+      .site-time { font-size:10px; }
+      main { padding:18px 12px 20px; }
+      main { justify-content:flex-start; }
+      .status-row { gap:7px; font-size:11px; }
+      .status-row .progress { min-width:22px; }
+      .toggle { padding:0 7px; font-size:11px; }
+      .card { padding:20px 16px; border-radius:18px; }
+      .option { min-height:58px; }
+      .bottom { grid-template-columns:78px 1fr 54px; gap:7px; padding-left:9px; padding-right:9px; }
+      .bottom button { height:52px; font-size:13px; }
+      .reset-label { display:none; }
+      #resetBtn { font-size:20px; }
+      .contrast { grid-template-columns:1fr; }
+      .summary-grid { grid-template-columns:repeat(2,1fr); }
+    }
+    @media (max-width:370px) {
+      .player-bar { gap:5px; }
+      .site-time { max-width:84px; overflow:hidden; }
+      .level-chip { font-size:10px; }
+      .xp-label { font-size:10px; }
+      .topic { padding:0 10px; }
+      .bottom { grid-template-columns:64px 1fr 54px; }
+      .modebar { padding:7px 9px; }
+      .modebar button { flex:1; padding:0 8px; font-size:12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">CRAM <span>120</span></div>
+      <nav class="subject-switch" aria-label="Subject">
+        <button data-subject="castellano" class="active">Castellano</button>
+        <button data-subject="valencia">Valencià</button>
+        <button data-subject="mix">Mix</button>
+      </nav>
+      <div class="timer-wrap" id="timerWrap">
+        <button class="icon-btn" id="timerBtn" title="Iniciar temporizador" aria-label="Iniciar temporizador">▶</button>
+        <span id="timerDisplay" aria-live="off">60:00</span>
+      </div>
+    </header>
+    <section class="player-bar" aria-label="Progression">
+      <span class="level-chip" id="levelLabel">LVL 1</span>
+      <div class="xp-track" role="progressbar" aria-label="XP to next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="xpFill"></i></div>
+      <span class="xp-label" id="xpLabel">0 / 100 XP</span>
+      <span class="site-time" id="siteTime" title="Total active time on this site">⏱ 0m on site</span>
+    </section>
+    <nav class="modebar" aria-label="Study mode">
+      <button data-mode="quiz" class="active">Quiz</button>
+      <button data-mode="flashcards">Карточки теории</button>
+    </nav>
+    <nav class="topicbar" id="topicbar"></nav>
+    <main id="main"></main>
+    <footer class="bottom">
+      <button id="theoryBtn" title="Теория (H)">Теория</button>
+      <button id="nextBtn" disabled>Elige una respuesta</button>
+      <button id="resetBtn" title="Reiniciar progreso" aria-label="Reiniciar progreso"><span aria-hidden="true">↺</span><span class="reset-label"> Reiniciar</span></button>
+    </footer>
+  </div>
+  <div class="drawer-backdrop" id="backdrop">
+    <section class="drawer" role="dialog" aria-modal="true" aria-label="Теория">
+      <div class="drawer-head">
+        <h2>Теория и шпаргалки</h2>
+        <button class="icon-btn" id="closeDrawer">×</button>
+      </div>
+      <div class="theory-tabs">
+        <button class="active" data-theory="castellano">Кастильский испанский</button>
+        <button data-theory="valencia">Валенсийский</button>
+      </div>
+      <div id="theoryContent"></div>
+    </section>
+  </div>
+  <script>
+    const $ = (s, el=document) => el.querySelector(s);
+    const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+    const storageKey = "cram120-v1";
+    const defaults = { subject:"castellano", topic:"All Topics", mistakes:{}, confidence:{}, progress:{}, streak:{}, timer:3600, timerRunning:false, lowConfidence:{}, theoryMastered:{}, xp:0, totalAnswered:0, totalCorrect:0, correctRun:0, siteSeconds:0 };
+    let state = Object.assign({}, defaults, JSON.parse(localStorage.getItem(storageKey) || "{}"));
+    state.mistakes ||= {}; state.confidence ||= {}; state.progress ||= {}; state.streak ||= {}; state.lowConfidence ||= {};
+    state.theoryMastered ||= {};
+    state.xp ||= 0; state.totalAnswered ||= 0; state.totalCorrect ||= 0; state.correctRun ||= 0; state.siteSeconds ||= 0;
+    let deck=[], current=null, answered=false, selected=-1, session={seen:0,answered:0,correct:0,xpEarned:0,wrongTopics:{},answers:[]}, mistakesOnly=false, confidence=null, timerSeconds=state.timer ?? 3600, timerId=null, siteSessionSeconds=0;
+    let studyMode="quiz", flashDeck=[], flashCurrent=null, flashRevealed=false, flashSession={seen:0,remembered:0,again:0}, flashQueued=new Set();
+
+    const castTopics=["Homónimas","Perífrasis","Correlación verbal","Morfología","Sintaxis","Lenguaje","Ortografía","Léxico","Modalidad"];
+    const valTopics=["Interrogatius","Present verbal","Apostrofació","Lèxic i gènere","Literatura"];
+
+    const castCards=[
+      ["Homónimas","Pedro no es tonto, sino más bien vago. Si no se pone las pilas, suspenderá.","¿Qué forma introduce una oposición adversativa?","si no","sino","por qué","porqué", "Sino adversativo","Se usa sino para contrastar afirmaciones reales: «no X, sino Y». «Si no» significa «en caso de que no».","Действительный контраст или условие «если не»: sino против si no.","Confundir la oposición con la condición."],
+      ["Homónimas","Tras revelar aquel secreto, ella se rebeló contra la decisión.","¿Qué verbo significa ‘hacer público’?","revelar","rebelar","ravelar","rebelión", "Revelar / rebelar","Revelar = descubrir o revelar una fotografía; rebelar(se) = oponerse.","Правописание различает «раскрыть секрет» и «воспротивиться».","En «revelar secreto» siempre hay publicar."],
+      ["Homónimas","No sé por qué llegó tarde ni cuál fue el porqué.","¿Qué forma corresponde a una interrogativa indirecta?","por que","porqué","por qué","porque", "Por qué / porque / porqué / por que","Por qué hace pregunta; porque responde; porqué es sustantivo; por que = por + que relativo/conjunción.","Почему? V отличие: por qué = вопрос, porque = причина.","Sustituir «por cuál razón» ayuda."],
+      ["Homónimas","La carta hecha está sobre la mesa; yo echo azúcar al café.","¿Cuál es el participio de hacer?","echo","ejo","hecho","echa", "Hecho / echo","Hecho es participio de hacer; echo es presente de echar.","Помните: hecho = сделанный, echo = бросаю/добавляю.","Hecho comienza por el verbo hacer."],
+      ["Homónimas","Mañana halla el libro en el cajón; allá queda la plaza.","¿Qué significa halla?","allí está","encuentra","espera","salta", "Haya / halla / allá","Haya es del verbo haber o un árbol; halla = encuentra; allá = lugar lejano.","Halla «находит», haya «пусть будет/дерево», allá «там».","Homófonos, distinto significado."],
+      ["Perífrasis","Debes estudiar ahora.","¿Qué clase/modalidad tiene la perífrasis?","Modal de obligación","Aspectual terminativa","Modal de probabilidad","Ninguna", "Deber + infinitivo","Deber + infinitivo expresa obligación; deber de + infinitivo expresa probabilidad.","Deber обозначает обязанность; deber de — предположение.","Quitar «de» cambia la modalidad."],
+      ["Perífrasis","El tren debe de llegar ahora.","¿Qué clase tiene esta perífrasis?","Obligación","Probabilidad/duda","Ingresiva","Durativa", "Deber de + infinitivo","Deber de + infinitivo indica suposición o duda.","Если «вероятно», обязателен deber de.","No confundir con deber obligatorio."],
+      ["Perífrasis","Estoy resolviendo el problema.","¿Qué aspecto expresa estar + gerundio?","Ingresivo","Durativo","Reiterativo","Habitual", "Estar + gerundio","Es una perífrasis aspectual durativa: acción en desarrollo.","Estar + gerунд — действие продолжается.","Gerundio no siempre crea perífrasis."],
+      ["Perífrasis","Volveré a intentarlo mañana.","¿Qué clase es volver a + infinitivo?","Ingresiva","Reiterativa","Terminativa","Incoativa", "Volver a + infinitivo","Expresa repetición o reanudación.","Снова сделать = volver a.","No confundir con ir a."],
+      ["Perífrasis","Quiero aprobar el examen.","¿Es una perífrasis verbal?","Sí, modal","Sí, durativa","No: infinitivo como complemento","Sí, ingresiva", "Quiero aprobar","El verbo querer no está gramaticalizado aquí; el infinitivo es complemento verbal.","Хотеть ещё не делает глагольную конструкцию перефразисом.","Buscar auxiliar que pierde significado léxico."],
+      ["Correlación verbal","Si no hubiese enfermado, ayer habría podido asistir.","¿Qué correlación ilustra el enunciado?","Tipo I real","Tipo III contrafáctico con matiz pasado","Imperativo","Presente progresivo", "Correlación condicional","El pretérito pluscuamperfecto de subjuntivo abre una condición pasada con resultado compuesto.","Прошлое несбывшееся требует hubiera/hubiese + participio.","No mezclar ayer con un simple imperfecto."],
+      ["Correlación verbal","Me mandó que yo eso hiciera.","¿Qué forma es adecuada?","hago","haría","hiciera/hiciesse","habré hecho", "Secuencia tras verbo de mandato pasado","Tras mandó que se usa imperfecto de subjuntivo: hiciera o hiciése.","После приказа в прошлом — subjuntivo в прошедшем.","El alternante -ra/-se es válido."],
+      ["Morfología","En «mis tres amigos», ¿qué categoría tiene mis?","Pronombre","Adjetivo calificativo","Determinante posesivo","Adverbio", "Mis","Mis acompaña a un sustantivo y expresa posesión.","Mis = притяжательный определитель.","No confundir posesivo con pronombre."],
+      ["Morfología","«Las más difíciles materias» funciona como…","SAdj con grado superlativo relativo","SAdv","SN","SPrep", "Sintagma adjetival","Más difíciles es núcleo adjetival dentro de un sintagma adjetival.","SAdj содержит ядро прилагательное difíciles.","El sintagma modifica a materias."],
+      ["Sintaxis","Este tren ya no lo podrán coger estos funcionarios.","¿Qué función tiene el sujeto?","lo","Este tren","estos funcionarios de correos","coger", "Sujeto","El sujeto es «estos funcionarios de correos» y concuerda con podrán coger.","Вопрос к глаголу: кто сможет взять поезд?","«Este tren» es CD."],
+      ["Sintaxis","Su madre ve a Juan muy preocupado.","¿Qué función tiene muy preocupado?","Atributo","CD","Complemento predicativo del CD","C. Régimen", "Predicativo del CD","Predica de Juan (CD) y concuerda con él en género/número.","Согласованный предикатив описывает Juan через действие ve.","No confundir con atributo copulativo."],
+      ["Lenguaje","Hubieron muchos errores en la presentación.","¿Cómo se corrige?","Habrán muchos","Hubo muchos","Han habido muchos","Hayaron muchos", "Haber impersonal","Haber impersonal se usa en 3ª persona singular: hubo/habrá/hay muchos errores.","Безличный haber не согласуется во множественном числе.","El sujeto aparente no concide."],
+      ["Lenguaje","Decir de que aprobarías me sorprendió.","¿Qué error contiene?","Dequeísmo","Queísmo","Acentuación","Pleonasmo", "Dequeísmo","Decir no exige de: «decir que…».","Глагол decir требует que, а не de que.","La preposición es impuesta por otro verbo."],
+      ["Ortografía","¿Qué palabra lleva tilde por hiato?","aire","pais","país","causa", "Hiato","Vocal fuerte + vocal débil tónica lleva tilde: país, baúl, reía.","Полутон слабой гласной без ударения не образует нормальный слитный звук.","Un hiato puede necesitar tilde normativa."],
+      ["Ortografía","«___ compró ___ libro».","Selecciona las tildes correctas.","Él / el","El / él","Él / él","El / el", "Él / el","Él es pronombre tónico; el es artículo.","Él он, el артикль.","La tilde diferencia función."],
+      ["Léxico","¿Qué relación hay entre mamífero y gato?","Hiperónimo/hipónimo","Antonimia","Homonimia","Sinonimia", "Hiperonimia","Mamífero es hiperónimo de gato; gato es hipónimo de mamífero.","Надтип и подтип.","Gato también puede ser homónimo."],
+      ["Léxico","«Meter la pata» significa…","cometer un error","poner el pie","limpiar","aprender", "Locución idiomática","Meter la pata = cometer un error o equivocarse.","Идиома не переводится буквально.","Es una expresión fija."],
+      ["Modalidad","«¿Vendrás mañana?» es una oración…","Dubitativa","Interrogativa directa total","Imperativa","Desiderativa", "Interrogación directa total","Se puede responder sí/no y se formula con signos directos.","Прямой закрытый вопрос отвечает да/нет.","No confundir con indirecta sin signos."],
+      ["Modalidad","«¡Qué pena, no pudo venir!» predomina la función…","Fática","Expresiva/emotiva","Referencial","Metalingüística", "Función emotiva","El hablante expresa emociones y actitudes.","Эмоция говорящего важнее факта.","La exclamación es apoyo, no prueba suficiente."]
+    ];
+
+    const valCards=[
+      ["Interrogatius","Que bonic!","¿Qué forma correcta antecede al adjetivo?","Qué","Que","Què","Qui", "Que exclamativo","Antes de adjetivo/adverbio, la exclamación valenciana usa que átono.","Перед прилагательным после восклицания: que без ударения.","No confundir con interrogativo què."],
+      ["Interrogatius","No sé què fer.","¿Qué forma corresponde al interrogativo indirecto?","que","qué","què","quin", "Què interrogativo","El interrogativo pronominal lleva diacrítico: què en indirectas.","Què в косвенном вопросе сохраняет ударение.","No usar que átono."],
+      ["Interrogatius","Quina hora és?","¿Qué determina quina?","Género masculino","Hora femenino","Número sin género","Modo verbal", "Qui / què","Quina concuerda con el sustantivo femenino hora.","Quin/quina согласуется с родом существительного.","Què no lleva género."],
+      ["Interrogatius","Quant costen les entrades?","¿Qué tiene quant aquí?","Género femenino","Número masculino","Marca la cantidad","Es exclamativo átono", "Quant","Quant cuantifica número/cantidad y concuerda cuando acompaña a nombre.","Quant может согласоваться: quant/quanta/quants/quantes.","Не путать с què."],
+      ["Present verbal","Yo hablo valenciano.","Selecciona el presente correcto.","parle","parlo","parlar","parli", "1ª persona -e","Los verbos valencianos acabados en -ar hacen la 1ª de indicativo en -e: parle.","Глаголы -ar дают amare → parle.","No usar castellano hablo."],
+      ["Present verbal","Yo prefiero estudiar.","¿Forma correcta?","preferisc","prefere","preferisce","prefirisc", "Verbos inchoativos","Muchos verbos incoativos toman -(i)sc: preferisc, servisc, llegisc.","В настоящем valenciano появляется -(i)sc.","Memoriza formas irregulares frecuentes."],
+      ["Present verbal","Ell ___ (tenir) un cotxe.","¿Forma correcta?","té","ten","ténen","ting", "Irregulares","Tenir presenta formas irregulares: ell té.","Неправильные спряжения нужно учить отдельно.","No aplicar el patrón -e."],
+      ["Apostrofació","la escuela","Forma:","la escola","l'escola","l’escole","l'escole", "Artículo apostrofado","Se apostrofa delante de vocal o h muda: l'escola.","Перед вокалом артикль сливается с el: l'escola.","Las excepciones usan la/el según palabra."],
+      ["Apostrofació","la universitat","Forma:","l'universitat","la universitat","l’universitat","el universitat", "Excepciones","Algunas palabras, pese a comenzar vocal fonética, conservan la forma femenina: la universitat.","La universitat — исключение полной формы.","Memoriza los pares más frecuentes."],
+      ["Apostrofació","el iogurt","Forma:","l'iogurt","lo iogurt","el iogurt","el’iogurt", "Masculino ante semivocal","Se mantiene el ante iogurt; no apostrofar.","Перед полугласной i в стандарте сохраняется el.","Distinguir vocal plena de semivocal."],
+      ["Apostrofació","la idea","Forma:","l'idea","la idea","l’idée","el idea", "Excepción femenina","Idea conserva la como excepción fonética/acento lexical: la idea.","La idea является исключением.","No generalizar por la vocal inicial."],
+      ["Lèxic i gènere","Elige el género correcto: ___ calor.","el","la","los","les", "Género valenciano","Calor es femenino: la calor.","Calor женского рода.","El castellano no siempre coincide."],
+      ["Lèxic i gènere","Elige el género correcto: ___ dubte.","la","l'","el","les", "Género valenciano","Dubte es masculino: el dubte.","Dubte мужского рода.","Aprender género y no traducir automáticamente."],
+      ["Lèxic i gènere","Fa molts anys que no ...","Crea la forma normativa con caldre.","cal","calia","calgut","caldre", "Caldre","Caldre tiene formas irregulares; en presente impersonal: cal.","Caldre означает «нужно» в безличной конструкции.","No confundir con haver de."],
+      ["Lèxic i gènere","Me preparo; ___ estudiaré igual.","tanmateix","mentrestant","per tant","a més a més", "Conectores","Tanmateix = sin embargo; mentrestant = mientras tanto.","Tanmateix вводит противопоставление.","Por tanto exige consecuencia."],
+      ["Literatura","¿Qué obra recoge una secuencia de poesia religiosa trobadoresca?","Blanquerna","Llibre d'amic e amat","Les Homilies","Desclot", "Ramon Llull","Llibre d'amic e amat une al amigo y al Amado con 365 capítulos.","Llull написал мистический диалог «Llibre d'amic e amat».","No confundir con Blanquerna."],
+      ["Literatura","¿Qué texto es de Jaume I?","Llibre dels fets","Llibre d'amic e amat","Homilies d'Organyà","Blanquerna", "Les quatre grans cròniques","El Llibre dels fets se atribuye a Jaume I.","Хроника Jaume I.","Cuatro crónicas constituyen corpus histórico."],
+      ["Literatura","El fin'amor se asocia con…","Romanticismo","Trobadores","Siglo XX","Prensa", "Trovadores","El fin'amor es amor cortés idealizado de los trovadores.","Куртуазная любовь — fin'amor поэзии трубадуров.","El concepto llega con influencia occitana."]
+    ];
+
+    function normalizeCard(row,correctAnswer){
+      const secondaryPrompt=/(?:¿|\?)|^(?:Forma:|Selecciona|Completa|Crea|Elige|Escoge|Indica)\b/i.test(row[2]||"");
+      const optionStart=secondaryPrompt?3:2;
+      const options=row.slice(optionStart,optionStart+4);
+      const correctIndex=options.indexOf(correctAnswer);
+      if(options.length!==4||correctIndex<0)throw new Error(`Invalid question data in ${row[0]}: ${row[1]}`);
+      const ruleIndex=optionStart+4;
+      return {
+        id:"",subject:"",topic:row[0],
+        prompt:secondaryPrompt?`${row[1]} ${row[2]}`:row[1],
+        options,correctIndex,ruleTitle:row[ruleIndex],
+        explanation:row[ruleIndex+1],trapHint:row[ruleIndex+3],
+        right:correctAnswer,trap:"Trampa frecuente: "+row[ruleIndex+3],hook:row[ruleIndex+2]
+      };
+    }
+    const castAnswers=["sino","revelar","por qué","hecho","encuentra","Modal de obligación","Probabilidad/duda","Durativo","Reiterativa","No: infinitivo como complemento","Tipo III contrafáctico con matiz pasado","hiciera/hiciesse","Determinante posesivo","SAdj con grado superlativo relativo","estos funcionarios de correos","Complemento predicativo del CD","Hubo muchos","Dequeísmo","país","Él / el","Hiperónimo/hipónimo","cometer un error","Interrogativa directa total","Expresiva/emotiva"];
+    const valAnswers=["Que","què","Hora femenino","Marca la cantidad","parle","preferisc","té","l'escola","la universitat","el iogurt","la idea","la","el","cal","tanmateix","Llibre d'amic e amat","Llibre dels fets","Trobadores"];
+    const authoredCast=castCards.map((r,i)=>{const q=normalizeCard(r,castAnswers[i]);q.id="c"+i;q.subject="castellano";return q});
+    const authoredVal=valCards.map((r,i)=>{const q=normalizeCard(r,valAnswers[i]);q.id="v"+i;q.subject="valencia";return q});
+
+    function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+    function generatedCard(data,correctAnswer,distractors){
+      const options=shuffle([...new Set([correctAnswer,...distractors])].slice(0,4));
+      if(options.length<4) options.push("Ninguna de las anteriores");
+      return {...data,trapHint:data.trapHint||data.trap||"Confundir formas parecidas sin comprobar el contexto.",options,correctIndex:options.indexOf(correctAnswer)};
+    }
+    function makeGenerated(){
+      let out=[];
+      const homonyms=[
+        ["sino","Pedro no es tonto, ___ más bien vago.",["si no","porque","porqué"]],
+        ["si no","___ estudias hoy, mañana irás con prisa.",["sino","conque","porque"]],
+        ["revelar","Tras ___ el secreto, se marchó.",["rebelar","rebelarse","revelado"]],
+        ["rebeló","El grupo se ___ contra la decisión.",["reveló","rebelar","revelaba"]],
+        ["por qué","No entiendo ___ cancelaron el examen.",["porque","porqué","por que"]],
+        ["porque","Llegué tarde ___ perdí el autobús.",["por qué","porqué","por que"]],
+        ["porqué","Nadie explicó el ___ de su decisión.",["por qué","porque","por que"]],
+        ["por que","Luchamos ___ se respeten nuestros derechos.",["porque","por qué","porqué"]],
+        ["haya","Espero que ___ sitio para todos.",["halla","allá","aya"]],
+        ["halla","Quien busca, ___ una solución.",["haya","allá","aya"]],
+        ["allá","El pueblo queda ___, tras las montañas.",["haya","halla","aya"]],
+        ["hecho","Ya he ___ los ejercicios.",["echo","echa","hizo"]],
+        ["echo","Siempre ___ azúcar al café.",["hecho","añado","echa"]],
+        ["tubo","El fontanero cambió el ___.",["tuvo","tubos","tuba"]],
+        ["tuvo","Ayer ___ una idea excelente.",["tubo","tenía","hubo"]],
+        ["valla","Saltó la ___ del jardín.",["vaya","baya","banco"]],
+        ["vaya","Espero que ___ a tiempo.",["valla","baya","llegue"]],
+        ["baya","La ___ silvestre ya está madura.",["valla","vaya","fruta"]],
+        ["conque","No queda café, ___ compraremos té.",["con que","con qué","así que"]],
+        ["con que","La llave ___ abriste la puerta es mía.",["conque","con qué","con la que"]],
+        ["con qué","¿___ herramienta cortaste la madera?",["conque","con que","qué"]]
+      ];
+      homonyms.forEach(([answer,prompt,options],i)=>out.push(generatedCard({
+        id:`gh${i}`,subject:"castellano",topic:"Homónimas",prompt,
+        ruleTitle:"Homónimos exactos",
+        explanation:`В этом предложении форма «${answer}» подходит по смыслу и грамматической функции.`,
+        right:answer,trap:"Confundir formas de sonido parecido por no revisar el contexto.",
+        hook:"Перед ответом проверь смысл и роль слова в предложении."
+      },answer,options)));
+      const peri=[
+        ["tener que","Tienes que estudiar esta tarde. «Tener que + infinitivo» expresa…","Obligación",["Probabilidad","Repetición","Duración"]],
+        ["haber de","Hemos de salir temprano. «Haber de + infinitivo» expresa…","Obligación",["Hábito","Duda","Finalización"]],
+        ["deber de","Debe de estar en casa por la luz encendida. «Deber de» expresa…","Probabilidad",["Obligación","Inicio","Repetición"]],
+        ["estar a punto de","El tren está a punto de salir. La acción es…","Inminente",["Habitual","Repetida","Terminada"]],
+        ["ponerse a","Se puso a ordenar la habitación. La perífrasis señala…","Inicio de la acción",["Final de la acción","Hábito","Probabilidad"]],
+        ["seguir","Sigue estudiando aunque está cansada. «Seguir + gerundio» expresa…","Continuidad",["Obligación","Repetición puntual","Acción terminada"]],
+        ["volver a","Volvió a llamar por la tarde. «Volver a + infinitivo» expresa…","Repetición",["Obligación","Probabilidad","Duración"]],
+        ["dejar de","Dejó de trabajar a las seis. «Dejar de + infinitivo» expresa…","Cese",["Inicio","Hábito","Duda"]],
+        ["llevar","Lleva escritos tres capítulos. «Llevar + participio» presenta…","Resultado acumulado",["Acción futura","Obligación","Probabilidad"]],
+        ["soler","Suele leer antes de dormir. «Soler + infinitivo» expresa…","Hábito",["Acción inminente","Cese","Repetición única"]]
+      ];
+      const periMeaning={
+        "Obligación":"обязанность или необходимость",
+        "Probabilidad":"предположение о вероятности",
+        "Inminente":"действие, которое вот-вот начнётся",
+        "Inicio de la acción":"начало действия",
+        "Continuidad":"продолжение действия",
+        "Repetición":"повтор действия",
+        "Cese":"прекращение действия",
+        "Resultado acumulado":"накопленный к настоящему моменту результат",
+        "Hábito":"обычное, повторяющееся действие"
+      };
+      peri.forEach((p,i)=>out.push(generatedCard({id:"gp"+i,subject:"castellano",topic:"Perífrasis",prompt:p[1],ruleTitle:`Perífrasis: ${p[0]}`,explanation:`В этом контексте конструкция «${p[0]} + infinitivo» выражает ${periMeaning[p[2]]}.`,right:p[2],trap:`Не путай значение этой перифразы с другими видовыми и модальными значениями.`,hook:"Определи, выражает ли конструкция обязанность, вероятность, начало, длительность, повтор или завершение."},p[2],p[3])));
+      const tense=[
+        ["habría aprobado","Si hubiera estudiado más, ___ el examen.",["aprobaría","haya aprobado","aprobó"],"Tipo III: resultado pasado irreal","Условие и результат относятся к несбывшемуся прошлому: hubiera estudiado → habría aprobado."],
+        ["llegaras","Me pidió que ___ temprano al día siguiente.",["llegas","llegarás","llegarías"],"Subjuntivo tras petición pasada","После petición в прошлом употребляется imperfecto de subjuntivo."],
+        ["tuviera","Si ___ más tiempo, viajaría por Valencia.",["tuve","tendré","tenga"],"Tipo II hipotético","Условие гипотетическое: si + imperfecto de subjuntivo → condicional."],
+        ["comerías","Si no estuvieras cansado, ___ con nosotros.",["comiste","comerás","hubieras comido"],"Tipo II: resultado condicional","После гипотетического условия в imperfecto de subjuntivo идёт condicional."],
+        ["habría podido asistir","Si no hubiese enfermado mi hermano, ayer ___ a la fiesta.",["podría asistir","puedo asistir","hubiera asistido"],"Condicional pasado","Маркер ayer задаёт прошлый результат: habría podido asistir."],
+        ["hubieses terminado","Si ___ antes, habrías llegado a tiempo.",["terminas","terminarías","hubieras terminado mañana"],"Pluscuamperfecto de subjuntivo","В условной части третьего типа требуется pluscuamperfecto de subjuntivo."],
+        ["hubiera salido","No habría perdido el tren si ___ cinco minutos antes.",["saldría","salía","salga"],"Условие типа III","В нереальном условии о прошлом употребляется hubiera/hubiese + participio."],
+        ["estudiara","El profesor recomendó que ___ las formas irregulares.",["estudia","estudiará","estudiaría"],"Subjuntivo tras recomendación pasada","После рекомендовал, чтобы — imperfecto de subjuntivo."],
+        ["hiciéramos","La directora quería que nosotros ___ el ejercicio de nuevo.",["hacemos","haremos","haríamos"],"Согласование времён","После quería que обычно употребляется imperfecto de subjuntivo."],
+        ["habría podido","Si me lo hubieras dicho, te ___ ayudar.",["podré","podía","pueda"],"Результат прошлого условия","Si + pluscuamperfecto de subjuntivo сочетается с condicional compuesto."],
+        ["fuera","Aunque ___ difícil, intentaré resolverlo.",["es","será","sería"],"Subjuntivo в уступительном придаточном","Aunque + subjuntivo показывает, что трудность предполагается, а не утверждается как факт."],
+        ["había llegado","Pensé que ya ___ cuando llamé.",["llegará","llegue","habría llegado mañana"],"Pluscuamperfecto de indicativo","После pensé que для действия, уже завершившегося к тому моменту, подходит pluscuamperfecto de indicativo."],
+        ["hagas","Te recomiendo que ___ una pausa.",["haces","harás","hicieras ayer"],"Subjuntivo после рекомендации","После recomiendo que используется presente de subjuntivo для актуального совета."],
+        ["habríamos ido","Si el coche no se hubiera averiado, ___ a la playa.",["iremos","íbamos","fuéramos"],"Тип III: результат условного прошлого","Сочетай hubiera + participio в условии с habríamos + participio в результате."]
+      ];
+      tense.forEach((x,i)=>out.push(generatedCard({id:"gt"+i,subject:"castellano",topic:"Correlación verbal",prompt:x[1],ruleTitle:x[3],explanation:x[4],right:x[0],trap:"Не смешивай реальное, гипотетическое и нереальное прошлое.",hook:"Сначала установи время и реальность условия; затем согласуй формы."},x[0],x[2])));
+      const valQ=[
+        ["què","Pregunta directa o indirecta","que","Exclamación átona ante adj/adv"],
+        ["quin","Masculino singular","quina","Femenino singular"],
+        ["quants","Masculino plural","quantes","Femenino plural"],
+        ["quan","Momento temporal","quant","Cantidad"]
+      ];
+      valQ.forEach((p,i)=>out.push(generatedCard({id:"gvq"+i,subject:"valencia",topic:"Interrogatius",prompt:`Elige la forma correcta para «${p[0]}/${p[2]}»: ${p[1]} o ${p[3]}.`,ruleTitle:"Interrogatius i exclamatius",explanation:`La forma «${p[0]}» corresponde aquí a: ${p[1].toLowerCase()}.`,right:p[1],trap:"Usar la forma sin comprobar género, número o acento.",hook:"Проверь, что именно спрашивается: что, какой, сколько или когда."},p[0],[p[2],"que","qui"])));
+      const apost=["l'escola","l'home","la universitat","la història","la humanitat","la idea","la indústria","l'illa","l'ungla","el iogurt","el hawaià"];
+      apost.forEach((x,i)=>out.push(generatedCard({id:"gap"+i,subject:"valencia",topic:"Apostrofació",prompt:`Selecciona la forma correcta: ${x.replace(/^(l'|la |el )/,"")}.`,ruleTitle:"Apostrofació i excepcions",explanation:"Обычно артикль апострофируется перед гласной или немой h, но некоторые слова являются исключениями.",right:x,trap:"Апострофировать все слова, начинающиеся с гласной.",hook:"Исключения: universitat, història, idea, iogurt."},x,[`l'${x.replace(/^(l'|la |el )/,"")}`,`la ${x.replace(/^(l'|la |el )/,"")}`,`el ${x.replace(/^(l'|la |el )/,"")}`])));
+
+      const extraPractice=[
+        ["castellano","Homónimas","Pedro no es tonto, ___ un poco despistado.","sino",["si no","porque","porqué"],"Sino adversativo","Sino contrapone dos ideas: no es tonto, sino despistado.","Confundir contraste con condición.","Контраст «не X, а Y» — sino."],
+        ["castellano","Homónimas","___ llegas pronto, empezaremos sin ti.","Si no",["Sino","Porqué","Conque"],"Si no condicional","Si no equivale a «en caso de que no».","Escribir sino junto cuando hay condición.","Если можно подставить «если не», пиши si no."],
+        ["castellano","Homónimas","Nadie sabe ___ cambió de opinión.","por qué",["porque","porqué","por que"],"Interrogativa indirecta","La interrogativa indirecta mantiene por qué separado y con tilde.","Olvidar la tilde en preguntas indirectas.","Косвенный вопрос тоже сохраняет por qué."],
+        ["castellano","Homónimas","El fotógrafo va a ___ la imagen.","revelar",["rebelar","revelarse","revelación"],"Revelar / rebelar","Revelar significa descubrir o hacer visible; revelar una imagen es mostrarla.","Elegir rebelar, que significa sublevarse.","Секрет или снимок раскрывают — revelar."],
+        ["castellano","Homónimas","El mecánico cambió el ___ de agua.","tubo",["tuvo","túbo","tubó"],"Tubo / tuvo","Tubo es un conducto; tuvo es una forma del verbo tener.","Confundir sustantivo y verbo homófonos.","Труба — tubo; «имел» — tuvo."],
+        ["castellano","Perífrasis","Tienes que entregar el trabajo hoy. ¿Qué valor tiene «tener que + infinitivo»?","Obligación",["Probabilidad","Reiteración","Duración"],"Perífrasis modal","Tener que + infinitivo expresa obligación o necesidad.","Clasificarla como aspecto durativo.","Tener que — необходимость/обязанность."],
+        ["castellano","Perífrasis","Puede que ___ en casa; «debe de estar» expresa…","Probabilidad",["Obligación","Repetición","Finalización"],"Deber de + infinitivo","Deber de + infinitivo presenta una suposición: debe de estar en casa.","Confundirlo con deber + infinitivo obligatorio.","Con de — предположение."],
+        ["castellano","Perífrasis","La película está a punto de empezar. La construcción indica…","Inminencia",["Acción habitual","Acción terminada","Obligación"],"Estar a punto de","Estar a punto de + infinitivo indica que algo ocurrirá muy pronto.","Confundir inminencia con duración.","Скоро начнётся — estar a punto de."],
+        ["castellano","Perífrasis","Al oír la noticia, se echó a llorar. «Echarse a + infinitivo» es…","Incoativa",["Reiterativa","Habitual","Terminativa"],"Echarse a + infinitivo","La perífrasis incoativa señala el comienzo repentino de una acción.","Confundir el inicio con la repetición.","Начало действия — incoativa."],
+        ["castellano","Perífrasis","Mi abuela suele caminar después de cenar. «Soler + infinitivo» expresa…","Hábito",["Obligación","Probabilidad","Acción recién iniciada"],"Soler + infinitivo","Soler + infinitivo expresa una acción habitual.","Interpretar soler como obligación.","Soler — привычка."],
+        ["castellano","Perífrasis","Dejó de llover al mediodía. «Dejar de + infinitivo» indica…","Cese",["Repetición","Inicio","Probabilidad"],"Dejar de + infinitivo","Dejar de + infinitivo señala el final o cese de una acción.","Confundir dejar de con empezar a.","Dejar de — перестать."],
+        ["castellano","Perífrasis","Lleva leídas tres novelas este mes. «Llevar + participio» expresa…","Resultado acumulado",["Obligación","Acción inminente","Duda"],"Llevar + participio","Llevar + participio presenta un resultado acumulado hasta el momento.","Tomar llevar como auxiliar de movimiento.","Количество результата к настоящему моменту."],
+        ["castellano","Correlación verbal","Si mañana hace sol, ___ al parque.","iremos",["iríamos","hubiéramos ido","fuéramos"],"Condicional real","En la condición real, si + presente puede combinarse con futuro: Si hace sol, iremos.","Usar condicional en una condición real probable.","Реальное условие: si + presente → futuro."],
+        ["castellano","Correlación verbal","Si tuviera más tiempo, ___ un curso de valenciano.","haría",["hice","habría hecho","haga"],"Condicional hipotético","Si + imperfecto de subjuntivo suele combinarse con condicional simple.","Usar indicativo pasado después de si hipotético.","Гипотеза: si tuviera → haría."],
+        ["castellano","Correlación verbal","Si hubieras avisado, te ___ a buscar.","habría ido",["iré","iba","vaya"],"Condicional contrafáctico pasado","La condición pasada irreal usa pluscuamperfecto de subjuntivo y resultado compuesto.","Mezclar el resultado pasado con futuro.","Прошлое нереальное: hubieras → habría + participio."],
+        ["castellano","Correlación verbal","El entrenador pidió que todos ___ puntuales.","llegaran",["llegan","llegarán","llegarían"],"Subjuntivo tras petición pasada","Tras pidió que, el imperfecto de subjuntivo mantiene la concordancia temporal.","Usar presente de indicativo tras un mandato pasado.","Просьба в прошлом → imperfecto de subjuntivo."],
+        ["castellano","Correlación verbal","Si no hubiese perdido el tren, ayer ___ a tiempo.","habría llegado",["llegaré","llegaba","llegue"],"Condicional irreal pasado","Una condición pasada no cumplida suele tener un resultado en condicional compuesto.","Olvidar que el resultado también está en el pasado.","Ayer + condición imposible: habría llegado."],
+        ["castellano","Morfología","En «aquellas casas blancas», ¿qué clase de palabra es «aquellas»?","Determinante demostrativo",["Adverbio","Verbo","Conjunción"],"Determinante demostrativo","Aquellas acompaña al sustantivo casas y señala distancia.","Confundirlo con un adverbio.","Acompaña al nombre y lo señala: determinante."],
+        ["castellano","Morfología","En «Ella respondió rápidamente», «rápidamente» es…","Adverbio",["Adjetivo","Determinante","Preposición"],"Adverbio","Rápidamente modifica el verbo respondió y no concuerda en género o número.","Confundir adverbio en -mente con adjetivo.","El adverbio modifica cómo ocurre la acción."],
+        ["castellano","Morfología","En «bastante lejos», «bastante» modifica a «lejos». Es…","Adverbio de cantidad",["Determinante posesivo","Sustantivo","Preposición"],"Categoría gramatical","Bastante cuantifica el adverbio lejos; aquí funciona como adverbio.","Suponer que bastante siempre es determinante.","La función depende de qué palabra acompaña."],
+        ["castellano","Morfología","En «desde la ventana», «desde» es…","Preposición",["Conjunción","Adjetivo","Pronombre"],"Preposiciones","Desde introduce un complemento y relaciona elementos de la oración.","Confundir una preposición con una conjunción.","Desde introduce un término: preposición."],
+        ["castellano","Morfología","En «la casa de madera», «de madera» es un…","Sintagma preposicional",["Sintagma adjetival","Sintagma adverbial","Sintagma verbal"],"Tipos de sintagmas","De madera comienza por una preposición y forma un sintagma preposicional (SPrep).","Clasificarlo por la palabra que describe y no por su núcleo.","La preposición de encabeza un SPrep."],
+        ["castellano","Morfología","En «muy orgullosa», el núcleo del sintagma es…","orgullosa",["muy","muy orgullosa","ninguna"],"Sintagma adjetival","En muy orgullosa, orgullosa es el adjetivo núcleo y muy funciona como cuantificador.","Tomar el modificador muy como núcleo.","Busca la palabra central: el adjetivo."],
+        ["castellano","Sintaxis","En «Llegaron temprano los invitados», ¿cuál es el sujeto?","los invitados",["temprano","Llegaron","temprano los invitados"],"Sujeto y concordancia","Los invitados concuerda con llegaron en plural; al cambiarlo a singular, cambia el verbo.","Pensar que el sujeto siempre va al principio.","Pregunta quiénes llegaron y comprueba la concordancia."],
+        ["castellano","Sintaxis","En «Marta compró un cuaderno», «un cuaderno» es…","Complemento directo",["Complemento indirecto","Atributo","Complemento agente"],"Complemento directo","Un cuaderno puede sustituirse por lo: Marta lo compró.","Confundir el receptor con el objeto comprado.","CD: ¿qué compró? Un cuaderno."],
+        ["castellano","Sintaxis","En «Marta entregó el cuaderno a Luis», «a Luis» es…","Complemento indirecto",["Sujeto","Complemento directo","Atributo"],"Complemento indirecto","A Luis es el destinatario; puede sustituirse por le: Marta le entregó el cuaderno.","Confundir el tema entregado con su destinatario.","CI indica a quién va dirigido algo."],
+        ["castellano","Sintaxis","En «La sopa está fría», «fría» funciona como…","Atributo",["Complemento predicativo","Complemento directo","Complemento agente"],"Atributo","Fría atribuye una propiedad al sujeto con el verbo copulativo estar.","Confundir atributo con un adverbio de modo.","Con ser/estar/parecer, busca el atributo."],
+        ["castellano","Sintaxis","En «Los atletas llegaron cansados», «cansados» es…","Complemento predicativo del sujeto",["Atributo","Complemento directo","Complemento de régimen"],"Predicativo","Cansados concuerda con los atletas y expresa su estado al llegar.","El verbo llegar no es copulativo aquí.","Concuerda con el sujeto y acompaña a un verbo no copulativo."],
+        ["castellano","Sintaxis","En «El cuadro fue pintado por Goya», «por Goya» es…","Complemento agente",["Complemento indirecto","Complemento de régimen","Sujeto"],"Complemento agente","En una pasiva, por + grupo nominal puede indicar quién realiza la acción.","Confundir el agente con un complemento de lugar.","En la pasiva, por suele introducir al agente."],
+        ["castellano","Sintaxis","En «Confío en mis amigos», «en mis amigos» es…","Complemento de régimen",["Complemento directo","Atributo","Complemento agente"],"Complemento de régimen","Confiar exige la preposición en; el complemento introducido por ella es de régimen.","Intentar sustituirlo por lo/la como si fuera CD.","Aprende la preposición seleccionada por el verbo."],
+        ["castellano","Sintaxis","En «Guardó las llaves en el cajón», «en el cajón» expresa…","Complemento circunstancial de lugar",["Complemento agente","Atributo","Complemento indirecto"],"Complemento circunstancial","En el cajón indica dónde guardó las llaves: circunstancial de lugar.","Confundir cualquier grupo con preposición con régimen.","Pregunta «¿dónde?» para localizar el CC de lugar."],
+        ["castellano","Lenguaje","___ tres sillas libres en el aula.","Hay",["Hayan","Habían","Hubieron"],"Haber impersonal","En presente, el haber existencial impersonal es hay y permanece en singular.","Hacer concordar haber con el nombre plural.","Haber impersonal no concuerda: hay sillas."],
+        ["castellano","Lenguaje","Ayer ___ dos reuniones en el centro.","hubo",["hubieron","habían","hubieron habido"],"Haber impersonal en pasado","En uso impersonal, el pretérito de haber es hubo, también ante un nombre plural.","Usar hubieron por atracción del plural reuniones.","En impersonal, ayer hubo; no hubieron."],
+        ["castellano","Lenguaje","Me di cuenta ___ faltaba una página.","de que",["que","de qué","qué"],"Queísmo y régimen","Darse cuenta exige la preposición de: darse cuenta de algo, darse cuenta de que falta.","Eliminar de aunque el verbo la exige.","Si dices «de eso», conserva de que."],
+        ["castellano","Lenguaje","¿Cuál es la forma normativa del pretérito de «tú»?","anduviste",["anduvistes","andaste","andastes"],"Segunda persona del pretérito","El pretérito de segunda persona singular termina sin -s: anduviste.","Añadir una -s final por analogía con otras formas.","En pretérito de tú no se añade s al final."],
+        ["castellano","Lenguaje","Elige la corrección más concisa de «Sube arriba, por favor».","Sube, por favor.",["Sube arriba hacia arriba.","Subir para arriba, por favor.","Arriba, sube arriba."],"Pleonasmo","Subir ya implica movimiento hacia arriba; elimina el complemento redundante.","Conservar arriba como si aportara información necesaria.","Si el verbo ya incluye la dirección, evita repetirla."],
+        ["castellano","Ortografía","¿Qué palabra aguda debe llevar tilde?","canción",["reloj","pared","animal"],"Palabras agudas","Las agudas llevan tilde si terminan en vocal, n o s; canción termina en n.","Poner tilde a todas las agudas.","Aguda + n/s/vocal: lleva tilde."],
+        ["castellano","Ortografía","¿Cuál es una palabra llana correctamente acentuada?","lápiz",["canción","pared","reloj"],"Palabras llanas","Las llanas se tildan cuando no terminan en vocal, n o s; lápiz termina en z.","Aplicar la regla de las agudas a las llanas.","Llana terminada en consonante distinta de n/s: tilde."],
+        ["castellano","Ortografía","¿Cuál lleva tilde por ser esdrújula?","música",["camino","pared","cantar"],"Palabras esdrújulas","Las palabras esdrújulas siempre llevan tilde: música.","Buscar una terminación que condicione la tilde.","Esdrújula: siempre lleva tilde."],
+        ["castellano","Ortografía","Completa: «___ tienes el libro; ___ está en la mesa».","Tú / tu",["Tu / tú","Tú / tú","Tu / tu"],"Tilde diacrítica","Tú es pronombre personal; tu es determinante posesivo.","Poner tilde al posesivo o quitarla al pronombre.","Pronombre tú lleva tilde; posesivo tu no."],
+        ["castellano","Ortografía","Completa: «No ___ si ___ vendrá mañana».","sé / él",["se / el","sé / el","se / él"],"Tilde diacrítica","Sé es forma de saber; él es pronombre personal. Se y el son átonos sin tilde.","Confundir verbos/pronombres con partículas átonas.","Tilda sé (saber) y él (persona)."],
+        ["castellano","Ortografía","¿Cuál contiene un diptongo?","ciudad",["país","baúl","reír"],"Diptongo e hiato","En ciudad, las vocales cerradas forman diptongo; en país, baúl y reír hay hiato con vocal tónica.","Suponer que toda pareja de vocales forma hiato.","Débil sin tilde junto a otra vocal suele formar diptongo."],
+        ["castellano","Léxico","¿Qué relación semántica hay entre «alegre» y «contento»?","Sinonimia",["Antonimia","Homonimia","Hiperonimia"],"Sinonimia","En muchos contextos alegre y contento tienen significado parecido.","Confundir semejanza de significado con semejanza de sonido.","Sinónimos: significados próximos."],
+        ["castellano","Léxico","¿Qué relación hay entre «frío» y «caliente»?","Antonimia",["Sinonimia","Polisemia","Hiperonimia"],"Antonimia","Frío y caliente expresan significados opuestos.","Elegir sinonimia por pertenecer al mismo campo.","Antónimos expresan oposición."],
+        ["castellano","Léxico","Una palabra con varios significados relacionados presenta…","Polisemia",["Homonimia","Antonimia","Sinonimia"],"Polisemia","La polisemia reúne varios sentidos relacionados bajo una misma palabra.","Confundir sentidos relacionados con palabras homónimas.","Polisemia: varios sentidos relacionados."],
+        ["castellano","Léxico","¿Cuál es un hiperónimo de «rosa»?","flor",["pétalo","rojo","jardín"],"Hiperonimia e hiponimia","Flor es una categoría general que incluye rosas; rosa es hipónimo de flor.","Elegir una parte o atributo en lugar de la categoría.","Hiperónimo = clase más amplia."],
+        ["castellano","Léxico","«Dar en el clavo» significa…","acertar",["equivocarse","clavar un objeto","posponer algo"],"Locuciones","Dar en el clavo es una locución que significa acertar o identificar bien algo.","Interpretar literalmente una locución fija.","Aprende el significado de la expresión completa."],
+        ["castellano","Modalidad","«Quizá lleguen más tarde» es una oración…","Dubitativa",["Exhortativa","Desiderativa","Enunciativa afirmativa"],"Modalidad oracional","Quizá expresa duda o posibilidad; por eso la oración es dubitativa.","Confundir posibilidad con deseo.","Quizá/acaso suelen expresar duda."],
+        ["castellano","Modalidad","«Ojalá encuentres trabajo» es…","Desiderativa",["Interrogativa","Exhortativa","Dubitativa"],"Modalidad oracional","Ojalá expresa el deseo de que ocurra algo.","Confundir el deseo con una orden.","Ojalá introduce un deseo."],
+        ["castellano","Modalidad","«Cierra la ventana, por favor» es…","Exhortativa",["Enunciativa","Dubitativa","Desiderativa"],"Modalidad oracional","La oración pide al interlocutor que realice una acción.","Tomar la cortesía por una modalidad desiderativa.","Una petición u orden es exhortativa."],
+        ["castellano","Modalidad","«¿Has terminado?» es una interrogativa…","Directa total",["Indirecta parcial","Exclamativa","Indirecta total"],"Interrogación","Es directa porque lleva signos de interrogación; es total porque admite sí/no.","Confundir si tiene signos con qué tipo de respuesta admite.","Directa lleva signos; total se responde sí/no."],
+        ["valencia","Interrogatius","___ fas aquest cap de setmana?","Què",["Que","Quin","Quan"],"Interrogatiu què","Què con acento se usa en una pregunta directa: Què fas?","Usar que átono en una pregunta.","Pregunta «qué»: què, con acento abierto."],
+        ["valencia","Interrogatius","___ llibre has triat, el blau o el roig?","Quin",["Quina","Quins","Què"],"Concordança de quin","Quin concuerda con llibre, masculino singular.","Elegir la forma femenina o plural sin concordancia.","Quin llibre: masculino singular."],
+        ["valencia","Interrogatius","___ persones vindran a sopar?","Quantes",["Quant","Quanta","Quants"],"Quantitatius","Quantes concuerda con persones, femenino plural.","No concordar el cuantificador con el nombre.","Persones es femenino plural: quantes."],
+        ["valencia","Interrogatius","No recorde ___ viu la professora.","on",["quan","qui","quant"],"Adverbis interrogatius","On pregunta por el lugar, también en una interrogativa indirecta.","Confundir lugar con tiempo o persona.","Lugar = on; tiempo = quan."],
+        ["valencia","Interrogatius","___ arribarà el tren? A les huit.","Quan",["Quant","Què","Quina"],"Adverbis interrogatius","Quan pregunta por el tiempo: la respuesta «a les huit» es una hora.","Confundir el tiempo con cantidad.","Tiempo = quan; cantidad = quant."],
+        ["valencia","Interrogatius","___ costa aquesta entrada?","Quant",["Quan","Quin","Què"],"Quant i quan","Quant pregunta por una cantidad o precio; quan pregunta por el momento.","Confundir una cantidad con un momento temporal.","Precio o cantidad = quant."],
+        ["valencia","Present verbal","Jo ___ cada vesprada al parc. (caminar)","camine",["camino","camina","caminar"],"Present dels verbs en -ar","En la norma valenciana, la primera persona singular de caminar es camine.","Usar la forma castellana camino.","Jo + verb -ar: sovint acaba en -e."],
+        ["valencia","Present verbal","Jo ___ una novel·la interessant. (llegir)","llig",["llege","llegisc","llegeix"],"Verb irregular llegir","La forma valenciana normativa de primera persona de llegir és llig.","Aplicar mecánicamente el patrón de los verbos en -ar.","Memoriza la forma: jo llig."],
+        ["valencia","Present verbal","Jo ___ a casa a les sis. (venir)","vinc",["vène","venisc","vinc"],"Verb irregular venir","La primera persona singular de venir es vinc.","Regularizar el verbo irregular.","Venir → jo vinc."],
+        ["valencia","Present verbal","Nosaltres ___ a classe amb autobús. (anar)","anem",["anem","aneu","van"],"Verb irregular anar","La primera persona plural de anar es anem.","Confundir nosotros con vosotros o ellos.","Nosaltres anem."],
+        ["valencia","Present verbal","Ella ___ la veritat. (dir)","diu",["diu","dic","diuen"],"Verb irregular dir","La tercera persona singular de dir es diu.","Mezclar la forma de yo (dic) con ella.","Ella diu; jo dic."],
+        ["valencia","Present verbal","Jo ___ fer els deures abans de jugar. (voler)","vull",["vol","vull","volen"],"Verb irregular voler","La primera persona singular de voler es vull.","Confundir primera persona con tercera.","Jo vull; ell vol."],
+        ["valencia","Apostrofació","Completa correctament: ___ universitat és molt antiga.","la",["l'","el","l"],"Excepció d'apostrofació","Se escribe la universitat; esta palabra femenina es una excepción a la apostrofación.","Apostrofar automáticamente toda palabra femenina que comienza por vocal.","La universitat conserva el artículo la."],
+        ["valencia","Apostrofació","Completa: ___ home ha arribat prompte.","l'",["el","la","l"],"Apostrofació","El artículo masculino se apostrofa ante vocal o h muda: l'home.","Dejar el artículo sin apostrofar ante h muda.","Ante h muda: l'home."],
+        ["valencia","Apostrofació","Completa: ___ iogurt és natural.","el",["l'","la","l"],"Excepció amb i semiconsonàntica","Se conserva el ante iogurt; no se apostrofa en esta excepción.","Apostrofar ante cualquier letra i inicial.","La semiconsonante inicial mantiene el iogurt."],
+        ["valencia","Apostrofació","Quina forma és correcta?","la història",["l'història","el història","l'historia"],"Excepció femenina d'apostrofació","Se escribe la història en esta excepción femenina.","Aplicar la apostrofación sin tener en cuenta excepciones.","La història es una excepción; conserva la."],
+        ["valencia","Apostrofació","Quina forma és correcta davant de «illa»?","l'illa",["la illa","el illa","lilla"],"Apostrofació","Illa sí se apostrofa: l'illa.","Generalizar excepciones a todas las palabras con i.","Illa: apóstrofo antes de vocal."],
+        ["valencia","Lèxic i gènere","___ costum de llegir cada dia és saludable.","El",["La","Els","Les"],"Gènere dels substantius","Costum es masculino: el costum.","Inferir el género por su terminación.","Memoriza el sustantivo con artículo: el costum."],
+        ["valencia","Lèxic i gènere","M'he fet mal a ___ dent.","la",["el","els","les"],"Gènere dels substantius","Dent es femenino: la dent.","Calcar el género castellano sin aprender la forma valenciana.","Dent: género femenino, la dent."],
+        ["valencia","Lèxic i gènere","No tinc cap ___ sobre això.","dubte",["dubta","dubtes","dubt"],"Gènere i forma nominal","Dubte es masculino: el dubte; aquí aparece singular tras cap.","Cambiar el género o añadir una terminación verbal.","Dubte es masculino y termina en -e."],
+        ["valencia","Lèxic i gènere","___, no podré vindre a la reunió; tinc cita mèdica.","Tanmateix",["Per tant","Mentrestant","A més a més"],"Connectors de contrast","Tanmateix introduce una oposición; el contexto contrasta con la expectativa de asistir.","Usar un conector de consecuencia o adición.","Однако/тем не менее = tanmateix."],
+        ["valencia","Lèxic i gènere","Ha plogut molt; ___, els carrers estan molls.","per tant",["tanmateix","mentrestant","a més a més"],"Connectors de conseqüència","Per tant introduce una consecuencia derivada de la lluvia.","Usar un conector de contraste para expresar resultado.","Причина → следствие: per tant."],
+        ["valencia","Lèxic i gènere","Jo prepararé el sopar; ___, tu pots parar taula.","mentrestant",["tanmateix","per tant","encara que"],"Connectors temporals","Mentrestant significa «mientras tanto» y conecta dos acciones simultáneas.","Confundir simultaneidad con consecuencia.","Одновременно/тем временем = mentrestant."],
+        ["valencia","Literatura","Quina obra s'associa amb Jaume I?","Llibre dels fets",["Blanquerna","Llibre d'amic e amat","Homilies d'Organyà"],"Cròniques medievals","El Llibre dels fets es vincula con Jaume I y forma parte de las grandes crónicas.","Atribuir a Jaume I una obra de Ramon Llull.","Jaume I: Llibre dels fets."],
+        ["valencia","Literatura","Qui va escriure «Blanquerna»?","Ramon Llull",["Bernat Desclot","Jaume I","Ramon Muntaner"],"Ramon Llull","Blanquerna es una obra de Ramon Llull.","Confundir a Llull con un cronista medieval.","Llull escribió Blanquerna."],
+        ["valencia","Literatura","Quina tradició literària s'associa amb el «fin'amor»?","La poesia trobadoresca",["Les cròniques reials","Les homilies religioses","La novel·la modernista"],"Trobadors i fin'amor","El fin'amor es el ideal de amor cortés de la poesía trovadoresca.","Confundir el amor cortés con prosa cronística.","Fin'amor → trobadors."],
+        ["valencia","Literatura","Quin text és un conjunt de sermons medievals?","Homilies d'Organyà",["Llibre dels fets","Blanquerna","Llibre d'amic e amat"],"Textos medievals","Les Homilies d'Organyà es un conjunto de sermones en lengua catalana antigua.","Confundir un texto religioso con una crónica o novela.","Homilies = sermons."],
+        ["valencia","Literatura","Quina llengua va influir en la poesia dels trobadors?","L'occità",["El llatí clàssic exclusivament","L'italià modern","El francés contemporani"],"Influència occitana","La poesía trovadoresca se desarrolló en estrecha relación con la tradición occitana.","Confundir la lengua de influencia con lenguas posteriores.","Trobadors → influència occitana."]
+      ];
+      extraPractice.forEach((row,i)=>{
+        const [subject,topic,prompt,answer,distractors,ruleTitle,explanation,trapHint,hook]=row;
+        out.push(generatedCard({
+          id:`practice-${String(i+1).padStart(3,"0")}`,subject,topic,prompt,ruleTitle,
+          explanation,right:answer,trap:trapHint,trapHint,hook
+        },answer,distractors));
+      });
+      return out;
+    }
+    let allCards=[...authoredCast,...authoredVal,...makeGenerated()];
+
+    function topicsFor(){
+      if(state.subject==="valencia") return ["All Topics",...valTopics];
+      if(state.subject==="castellano") return ["All Topics",...castTopics];
+      return ["All Topics",...castTopics,...valTopics];
+    }
+    function renderTopics(){
+      const bar=$("#topicbar"); bar.innerHTML="";
+      topicsFor().forEach(t=>{
+        const b=document.createElement("button"); b.className="topic"+(state.topic===t?" active":""); b.textContent=t;
+        b.onclick=()=>{state.topic=t;save();renderTopics();refreshCurrentMode()};
+        bar.appendChild(b);
+      });
+    }
+    function save(){localStorage.setItem(storageKey,JSON.stringify(state))}
+    function accuracy(correct,total){return total?Math.round(correct/total*100):0}
+    function formatDuration(seconds){
+      const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;
+      return `${String(hours).padStart(2,"0")}:${String(minutes).padStart(2,"0")}:${String(secs).padStart(2,"0")}`;
+    }
+    function updatePlayerBar(){
+      const level=Math.floor(state.xp/100)+1, levelXp=state.xp%100;
+      $("#levelLabel").textContent=`LVL ${level}`;
+      $("#xpLabel").textContent=`${levelXp} / 100 XP`;
+      $("#xpFill").style.width=`${levelXp}%`;
+      $(".xp-track").setAttribute("aria-valuenow",levelXp);
+      $("#siteTime").textContent=`⏱ ${formatDuration(state.siteSeconds)}`;
+      $("#siteTime").title=`Total active time on this site: ${formatDuration(state.siteSeconds)}`;
+    }
+    function trackSiteTime(){
+      setInterval(()=>{
+        if(document.visibilityState!=="visible")return;
+        state.siteSeconds++;
+        siteSessionSeconds++;
+        updatePlayerBar();
+        if(state.siteSeconds%5===0)save();
+      },1000);
+      window.addEventListener("pagehide",save);
+    }
+    function buildDeck(reset=false){
+      let pool=allCards.filter(q=>{
+        if(state.subject==="mix") return true;
+        return q.subject===state.subject;
+      });
+      if(state.topic!=="All Topics") pool=pool.filter(q=>q.topic===state.topic);
+      if(mistakesOnly) pool=pool.filter(q=>state.mistakes[q.id]||state.lowConfidence[q.id]);
+      shuffle(pool);
+      // Interleave adjacent topics where possible.
+      if((state.subject==="mix"||state.topic==="All Topics")&&pool.length>1){
+        pool.sort((a,b)=>0);
+        const byTopic={}; pool.forEach(q=>(byTopic[q.topic]||(byTopic[q.topic]=[])).push(q));
+        const groups=Object.values(byTopic); pool=[];
+        let guards=200;
+        while(groups.some(g=>g.length)&&guards--){
+          shuffle(groups);
+          for(const g of groups){if(g.length)pool.push(g.shift())}
+        }
+      }
+      deck=mistakesOnly
+        ? pool
+        : (pool.length?pool:allCards.filter(q=>state.subject==="mix"?true:q.subject===state.subject));
+      if(reset){session={seen:0,answered:0,correct:0,xpEarned:0,wrongTopics:{},answers:[]}; nextCard()}
+    }
+    const theoryFlashcards=[
+      {id:"tf-c-sino",subject:"castellano",topic:"Homónimas",front:"В каком случае пишется «sino», а в каком — «si no»?",back:"«Sino» противопоставляет: No es perezoso, sino distraído (Он не ленивый, а рассеянный). «Si no» обозначает условие: Si no estudias, te costará (Если не будешь заниматься, будет трудно).",hook:"Противопоставление — sino; условие «если не» — si no."},
+      {id:"tf-c-porque",subject:"castellano",topic:"Homónimas",front:"Как различать «porque», «por qué», «porqué» и «por que»?",back:"porque — причина; por qué — вопрос «почему»; el porqué — причина как существительное; por que — предлог por + относительное слово или союз. Примеры: No sé por qué; vine porque llovía.",hook:"Сначала определи: это вопрос, причина или существительное."},
+      {id:"tf-c-revelar",subject:"castellano",topic:"Homónimas",front:"Чем различаются «revelar» и «rebelarse»?",back:"Revelar — раскрыть или обнародовать: revelar un secreto (раскрыть секрет). Rebelarse — восстать, противиться: se rebelaron contra la orden (они выступили против приказа).",hook:"Секрет раскрывают; против приказа восстают."},
+      {id:"tf-c-peri",subject:"castellano",topic:"Perífrasis",front:"Из каких частей обычно состоит глагольная перифраза?",back:"Спряжённый вспомогательный глагол + необязательная связка (a/de/que/∅) + неличная форма (инфинитив, герундий или причастие). Примеры: tengo que salir (мне нужно уйти); sigue lloviendo (дождь всё идёт).",hook:"Спряжённый вспомогательный глагол + иногда связка + неличная форма."},
+      {id:"tf-c-deber",subject:"castellano",topic:"Perífrasis",front:"Чем различаются «deber + infinitivo» и «deber de + infinitivo»?",back:"Deber + infinitivo выражает обязанность: Debes estudiar (Ты должен заниматься). Deber de + infinitivo выражает предположение: Debe de estar en casa (Он, вероятно, дома).",hook:"Обязанность — без de; предположение — с de."},
+      {id:"tf-c-aspect",subject:"castellano",topic:"Perífrasis",front:"Что выражают конструкции «estar + gerundio» и «volver a + infinitivo»?",back:"Estar + gerundio — длительное действие в процессе: Estoy leyendo (Я сейчас читаю). Volver a + infinitivo — повтор действия: Volvió a llamar (Он позвонил снова).",hook:"Estar + gerundio — процесс; volver a — повтор."},
+      {id:"tf-c-cond",subject:"castellano",topic:"Correlación verbal",front:"Как строится гипотетическое условие второго типа?",back:"Si + imperfecto de subjuntivo, обычно затем condicional: Si tuviera tiempo, viajaría (Если бы у меня было время, я бы путешествовал).",hook:"Гипотеза: si tuviera → viajaría."},
+      {id:"tf-c-past",subject:"castellano",topic:"Correlación verbal",front:"Как строится нереальное условие о прошлом (третий тип)?",back:"Si + pluscuamperfecto de subjuntivo; в главной части — condicional compuesto: Si hubiera estudiado, habría aprobado (Если бы я занимался, то сдал бы экзамен).",hook:"Несбывшееся прошлое: hubiera + причастие → habría + причастие."},
+      {id:"tf-c-classes",subject:"castellano",topic:"Morfología",front:"Какие части речи — «mis» и «difíciles» в выражении «mis tareas difíciles»?",back:"Mis — притяжательный определитель: он сопровождает существительное. Difíciles — прилагательное, согласуется с tareas по числу.",hook:"Определитель указывает принадлежность; прилагательное согласуется с существительным."},
+      {id:"tf-c-subject",subject:"castellano",topic:"Sintaxis",front:"Как найти подлежащее в предложении?",back:"Найди группу слов, которая согласуется со сказуемым в лице и числе. В «Llegaron los trenes» подлежащее — «los trenes» (поезда).",hook:"Проверь согласование со сказуемым."},
+      {id:"tf-c-cd",subject:"castellano",topic:"Sintaxis",front:"Какие проверки помогают найти прямое дополнение (CD)?",back:"Его часто можно заменить на lo/la/los/las; при переходе к пассивной конструкции оно обычно становится подлежащим: Ana escribió la carta → La carta fue escrita.",hook:"Замена на lo/la и преобразование в пассив."},
+      {id:"tf-c-haber",subject:"castellano",topic:"Lenguaje",front:"Как употребляется «haber» в безличных конструкциях?",back:"Безличное haber ставится в единственном числе: hubo muchos errores (было много ошибок), había varias personas (было несколько человек), habrá cambios (будут изменения). Идущая за ним именная группа не является подлежащим.",hook:"Безличное haber всегда стоит в единственном числе."},
+      {id:"tf-c-dequeismo",subject:"castellano",topic:"Lenguaje",front:"Как избежать dequeísmo — лишнего «de que»?",back:"Не добавляй de, если глагол этого не требует: decir que vendrá (сказать, что он придёт), а не decir de que vendrá. Проверь заменой: decir eso или decir de eso?",hook:"Проверь заменой на eso/de eso: decir eso → decir que."},
+      {id:"tf-c-hiato",subject:"castellano",topic:"Ortografía",front:"Когда ударная слабая гласная получает тильду в зиянии (hiato)?",back:"Ударные í/ú рядом с сильной гласной a/e/o получают тильду: país (страна), baúl (сундук), reía (смеялся).",hook:"Ударные í/ú рядом с сильной гласной получают тильду."},
+      {id:"tf-c-lex",subject:"castellano",topic:"Léxico",front:"Чем различаются гипероним и гипоним?",back:"Гипероним называет общую категорию, гипоним — её частный вид. Animal — гипероним слова gato; gato — гипоним слова animal.",hook:"Общее понятие — гипероним; частный вид — гипоним."},
+      {id:"tf-c-jakobson",subject:"castellano",topic:"Modalidad",front:"Какая функция языка преобладает, когда говорящий выражает чувства?",back:"Экспрессивная (эмотивная) функция сосредоточена на чувствах говорящего: ¡Qué alegría me da verte! (Как я рад тебя видеть!).",hook:"Эмоция говорящего — функция emotiva."},
+      {id:"tf-c-modality",subject:"castellano",topic:"Modalidad",front:"Какие типы предложений представлены в «Ojalá apruebe» и «¿Sabes dónde vive?»?",back:"«Ojalá apruebe» — желательное предложение: выражает желание. «¿Sabes dónde vive?» — косвенный частичный вопрос о конкретной информации; внутри него отдельные вопросительные знаки не ставятся.",hook:"Ojalá выражает желание; косвенный вопрос не выделяется отдельными знаками."},
+      {id:"tf-v-que",subject:"valencia",topic:"Interrogatius",front:"Когда в валенсийском пишется «què», а когда «que»?",back:"Què с ударением употребляется в прямых и косвенных вопросах: Què fas? (Что ты делаешь?), No sé què dir (Не знаю, что сказать). Безударное que ставится в восклицаниях перед прилагательным или наречием: Que bonic! (Как красиво!), Que bé! (Как хорошо!).",hook:"Вопрос — què; восклицание перед прилагательным или наречием — que."},
+      {id:"tf-v-quin",subject:"valencia",topic:"Interrogatius",front:"Как согласуются формы «quin»?",back:"Форма согласуется с существительным в роде и числе: quin llibre (какая книга, м. р.), quina casa (какой дом, ж. р.), quins llibres (какие книги, м. р.), quines cases (какие дома, ж. р.).",hook:"Согласуй quin с родом и числом существительного."},
+      {id:"tf-v-present",subject:"valencia",topic:"Present verbal",front:"На что обычно заканчивается форма первого лица единственного числа у валенсийских глаголов на -ar?",back:"В настоящем времени изъявительного наклонения обычно на -e: parle, estudie, compre, escolte (я говорю, занимаюсь, покупаю, слушаю).",hook:"У глаголов на -ar: jo parle, jo estudie."},
+      {id:"tf-v-incoative",subject:"valencia",topic:"Present verbal",front:"Какая форма встречается у многих валенсийских инхоативных глаголов?",back:"У многих таких глаголов используется окончание -(i)sc: preferisc, llegisc, servisc. Конкретные глаголы и нормативные варианты нужно запоминать.",hook:"У многих инхоативных глаголов есть окончание -(i)sc."},
+      {id:"tf-v-apostrophe",subject:"valencia",topic:"Apostrofació",front:"Когда артикль обычно апострофируется перед словом на гласную?",back:"Обычно перед гласной или немой h: l'escola, l'home. Есть исключения, например la universitat, la idea и el iogurt.",hook:"Обычно апостроф ставится перед гласной; запомни исключения."},
+      {id:"tf-v-apostrophe-ex",subject:"valencia",topic:"Apostrofació",front:"Назови исключение женского и мужского рода из правила апострофа.",back:"Некоторые слова женского рода сохраняют la: la universitat, la idea, la història. Некоторые слова мужского рода сохраняют el: el iogurt, el hawaià.",hook:"В исключениях сохраняется la/el, несмотря на начальный гласный звук."},
+      {id:"tf-v-gender",subject:"valencia",topic:"Lèxic i gènere",front:"Какого рода слова «costum», «dubte» и «calor»?",back:"El costum и el dubte — мужского рода; la calor — женского. Запоминай вместе с артиклем.",hook:"Запомни с артиклем: el costum, el dubte, la calor."},
+      {id:"tf-v-connectors",subject:"valencia",topic:"Lèxic i gènere",front:"Что значит «tanmateix» и чем оно отличается от «per tant»?",back:"Tanmateix вводит противопоставление («однако»); per tant вводит следствие («поэтому», «следовательно»).",hook:"Противопоставление — tanmateix; следствие — per tant."},
+      {id:"tf-v-chronicles",subject:"valencia",topic:"Literatura",front:"Кому приписывают «Llibre dels fets»?",back:"Произведение приписывают Jaume I; оно входит в корпус Les Quatre Grans Cròniques.",hook:"Jaume I — Llibre dels fets."},
+      {id:"tf-v-chronicles-list",subject:"valencia",topic:"Literatura",front:"Назови авторов Les Quatre Grans Cròniques.",back:"Jaume I (Llibre dels fets), Bernat Desclot, Ramon Muntaner и Pere el Cerimoniós.",hook:"Jaume I, Desclot, Muntaner, Cerimoniós."},
+      {id:"tf-v-llull",subject:"valencia",topic:"Literatura",front:"Какие произведения Ramon Llull нужно помнить?",back:"Llibre d'amic e amat и Blanquerna. Llull способствовал развитию литературной прозы на народном языке.",hook:"Llull: Llibre d'amic e amat + Blanquerna."},
+      {id:"tf-v-homilies",subject:"valencia",topic:"Literatura",front:"Что такое «Homilies d'Organyà»?",back:"Один из древнейших сохранившихся текстов на каталанском — сборник проповедей, свидетельствующий о раннем литературном использовании языка.",hook:"Homilies d'Organyà — раннее свидетельство каталанской прозы."},
+      {id:"tf-v-trobadors",subject:"valencia",topic:"Literatura",front:"Что означает «fin'amor» у трубадуров?",back:"Это идеализированная куртуазная любовь в традиции трубадуров, связанная с окситанским влиянием.",hook:"Fin'amor — куртуазная любовь в поэзии трубадуров."}
+    ];
+    function buildFlashDeck(resetSession=true){
+      const pool=theoryFlashcards.filter(card=>
+        (state.subject==="mix"||card.subject===state.subject)&&
+        (state.topic==="All Topics"||card.topic===state.topic)
+      );
+      flashDeck=shuffle([...pool]);
+      flashQueued=new Set();
+      if(resetSession) flashSession={seen:0,remembered:0,again:0};
+      nextFlashcard();
+    }
+    function nextFlashcard(){
+      if(!flashDeck.length){showFlashSummary();return}
+      flashCurrent=flashDeck.shift();
+      flashRevealed=false;
+      flashSession.seen++;
+      renderFlashcard();
+    }
+    function renderFlashcard(){
+      const total=theoryFlashcards.filter(card=>
+        (state.subject==="mix"||card.subject===state.subject)&&
+        (state.topic==="All Topics"||card.topic===state.topic)
+      ).length;
+      const completed=Math.min(total,flashSession.remembered+flashSession.again);
+      const pct=total?Math.round(completed/total*100):0;
+      const mastered=Boolean(state.theoryMastered[flashCurrent.id]);
+      const masteredCount=theoryFlashcards.filter(card=>
+        (state.subject==="mix"||card.subject===state.subject)&&
+        (state.topic==="All Topics"||card.topic===state.topic)&&
+        state.theoryMastered[card.id]
+      ).length;
+      $("#main").innerHTML=`
+        <div class="status-row">
+          <span class="status-count">КАРТОЧКА ${Math.min(flashSession.seen,total)} / ${total}</span>
+          <div class="progress" aria-label="Progreso de tarjetas"><i style="width:${pct}%"></i></div>
+          <span class="status-accuracy">Запомнено: ${flashSession.remembered}</span>
+          <span class="box">${mastered?"✓ Выучена":"Теория"}</span>
+        </div>
+        <article class="card flash-card" id="flashCard">
+          <div class="eyebrow"><span>${flashCurrent.subject==="castellano"?"Lengua Castellana":"Valencià"} · ${flashCurrent.topic}</span><span class="box">${flashQueued.has(flashCurrent.id)?"Repaso":"Tarjeta"}</span></div>
+          <div class="flash-face">
+            <div class="flash-face-label">${flashRevealed?"Ответ":"Вспомни правило"}</div>
+            <h1 class="flash-prompt">${flashCurrent.front}</h1>
+            <div class="flash-answer ${flashRevealed?"show":""}" id="flashAnswer">
+              <p>${flashCurrent.back}</p>
+              <div class="hook">💡 ${flashCurrent.hook}</div>
+            </div>
+            ${flashRevealed?"":'<div class="flash-hint">Сначала вспомни правило · нажми пробел, чтобы открыть ответ</div>'}
+            ${flashRevealed?`<div class="flash-markers">
+              <button class="flash-again" id="flashAgain">↻ Повторить</button>
+              <button class="flash-remember" id="flashRemember">✓ Помню</button>
+            </div>`:""}
+          </div>
+          <div class="flash-stats"><span>Выучено: ${masteredCount} / ${total}</span><span>В этой сессии: ${flashSession.remembered} помню · ${flashSession.again} повторить</span></div>
+        </article>`;
+      $("#nextBtn").disabled=flashRevealed;
+      $("#nextBtn").textContent=flashRevealed?"Выбери оценку":"Показать ответ";
+      $("#flashCard").onclick=e=>{if(!e.target.closest("button"))revealFlashcard()};
+      if(flashRevealed){
+        $("#flashAgain").onclick=()=>rateFlashcard(false);
+        $("#flashRemember").onclick=()=>rateFlashcard(true);
+      }
+    }
+    function revealFlashcard(){
+      if(studyMode!=="flashcards"||flashRevealed)return;
+      flashRevealed=true;
+      renderFlashcard();
+    }
+    function rateFlashcard(remembered){
+      if(!flashRevealed||!flashCurrent)return;
+      if(remembered){
+        flashSession.remembered++;
+        if(!state.theoryMastered[flashCurrent.id]){
+          state.theoryMastered[flashCurrent.id]=true;
+          state.xp+=5;
+        }
+      }else{
+        flashSession.again++;
+        state.theoryMastered[flashCurrent.id]=false;
+        flashQueued.add(flashCurrent.id);
+        flashDeck.splice(Math.min(2,flashDeck.length),0,flashCurrent);
+      }
+      save();updatePlayerBar();
+      nextFlashcard();
+    }
+    function showFlashSummary(){
+      const mastered=Object.keys(state.theoryMastered).filter(id=>state.theoryMastered[id]).length;
+      $("#main").innerHTML=`<article class="card summary flash-summary">
+        <div class="eyebrow" style="justify-content:center">Карточки пройдены</div>
+        <div class="score">${flashSession.remembered}</div>
+        <h1>Отличное повторение!</h1>
+        <p>Карточек отмечено «Помню»: ${flashSession.remembered}; отправлено на повтор: ${flashSession.again}. Всего выучено: ${mastered}.</p>
+        <div class="summary-actions"><button id="restartFlash">Повторить карточки</button><button id="backToQuiz">Вернуться к тесту</button></div>
+      </article>`;
+      $("#restartFlash").onclick=()=>buildFlashDeck(true);
+      $("#backToQuiz").onclick=()=>switchMode("quiz");
+      $("#nextBtn").disabled=true;
+      $("#nextBtn").textContent="Карточки пройдены";
+    }
+    function switchMode(mode){
+      studyMode=mode;
+      $$(".modebar button").forEach(button=>button.classList.toggle("active",button.dataset.mode===mode));
+      $("#topicbar").hidden=false;
+      $("#theoryBtn").textContent="Теория";
+      if(mode==="flashcards")buildFlashDeck(true);
+      else buildDeck(true);
+    }
+    function refreshCurrentMode(){
+      if(studyMode==="flashcards")buildFlashDeck(true);
+      else buildDeck(true);
+    }
+    function optionLabel(i){return String.fromCharCode(65+i)}
+    function nextCard(){
+      if(!deck.length){showSummary();return}
+      answered=false; selected=-1; confidence=null;
+      current=deck.shift();
+      // Shuffle options and update correct index before rendering.
+      const correctText=current.options[current.correctIndex ?? 0];
+      current.options=shuffle([...current.options]);
+      current.correctIndex=current.options.indexOf(correctText);
+      session.seen++;
+      renderQuestion();
+    }
+    function renderQuestion(){
+      const main=$("#main");
+      const box=state.streak[current.id]||0;
+      const pct=deck.length?Math.min(100,(session.seen/(session.seen+deck.length))*100):100;
+      const sessionAccuracy=accuracy(session.correct,session.answered);
+      main.innerHTML=`
+        <div class="status-row">
+          <span class="status-count">TARJETA ${session.seen} / ${session.seen+deck.length}</span>
+          <div class="progress" aria-label="Progreso de la sesión"><i style="width:${pct}%"></i></div>
+          <span class="status-accuracy" id="accuracyDisplay">${session.answered?`${sessionAccuracy}% acierto`:"—% acierto"}</span>
+          <button class="toggle ${mistakesOnly?"active":""}" id="mistakesToggle">Errores <span class="badge">${new Set([...Object.keys(state.mistakes),...Object.keys(state.lowConfidence)]).size}</span></button>
+        </div>
+        <article class="card">
+          <div class="eyebrow"><span>${current.subject==="castellano"?"Lengua Castellana":"Valencià"} · ${current.topic}</span><span class="box">Box ${box}/2</span></div>
+          <h1>${current.prompt}</h1>
+          <div class="options">${current.options.map((o,i)=>`<button class="option" data-index="${i}"><span class="key">${i+1}</span><span>${o}</span></button>`).join("")}</div>
+          <p class="answer-tip">Pulsa 1–4 para responder · H para abrir la teoría</p>
+          <div class="reveal" id="reveal">
+            <div class="result-banner" id="answerResult"></div>
+            <div class="rule">${current.ruleTitle}</div>
+            <p>${current.explanation}</p>
+            <div class="contrast">
+              <div><b class="right">✓ Correcto</b>${current.options[current.correctIndex]}</div>
+              <div><b class="trap">⚡ Exam trap</b>${current.trap||current.trapHint}</div>
+            </div>
+            <div class="hook">🏮 Mnemonic: ${current.hook||current.trapHint}</div>
+            <div class="confidence"><button data-confidence="Guessed">🎲 Guessed</button><button data-confidence="Solid">✓ Solid</button></div>
+          </div>
+        </article>`;
+      $$(".option",main).forEach(b=>b.onclick=()=>selectAnswer(+b.dataset.index));
+      $("#mistakesToggle").onclick=toggleMistakes;
+      $$(".confidence button").forEach(b=>b.onclick=()=>{
+        $$(".confidence button").forEach(x=>x.classList.remove("active")); b.classList.add("active"); confidence=b.dataset.confidence;
+      });
+      $("#nextBtn").disabled=true; $("#nextBtn").textContent="Elige una respuesta";
+    }
+    function selectAnswer(index){
+      if(answered)return;
+      selected=index; answered=true;
+      const correct=index===current.correctIndex;
+      session.answered++;
+      state.totalAnswered++;
+      $$(".option").forEach((b,i)=>{
+        b.classList.add(i===current.correctIndex?"correct":(i===index?"wrong":"dim"));
+      });
+      $("#reveal").classList.add("show");
+      let earnedXp=2;
+      if(correct){
+        session.correct++;
+        state.totalCorrect++;
+        state.streak[current.id]=(state.streak[current.id]||0)+1;
+        if(state.streak[current.id]>=2)delete state.mistakes[current.id]; else state.mistakes[current.id]=true;
+        state.correctRun++;
+        earnedXp=10;
+        if(state.correctRun%3===0)earnedXp+=5;
+      }else{
+        session.wrongTopics[current.topic]=(session.wrongTopics[current.topic]||0)+1;
+        state.streak[current.id]=0; state.mistakes[current.id]=true;
+        state.correctRun=0;
+        deck.splice(Math.min(deck.length,2),0,current);
+      }
+      state.xp+=earnedXp;
+      session.xpEarned+=earnedXp;
+      $("#answerResult").className=`result-banner ${correct?"correct":"incorrect"}`;
+      $("#answerResult").textContent=correct?`¡Correcto! +${earnedXp} XP`:`Repásalo y prueba de nuevo · +${earnedXp} XP`;
+      state.progress[current.id]=(state.progress[current.id]||0)+(correct?1:0);
+      session.answers.push({question:current,picked:index,correct});
+      $("#accuracyDisplay").textContent=`${accuracy(session.correct,session.answered)}% acierto`;
+      save();
+      updatePlayerBar();
+      $("#nextBtn").disabled=false; $("#nextBtn").textContent="Next →";
+    }
+    function toggleMistakes(){
+      mistakesOnly=!mistakesOnly;
+      buildDeck(true);
+    }
+    function showSummary(){
+      const acc=accuracy(session.correct,session.answered);
+      const lifetimeAccuracy=accuracy(state.totalCorrect,state.totalAnswered);
+      const hardest=Object.entries(session.wrongTopics).sort((a,b)=>b[1]-a[1])[0]?.[0]||"Ninguno";
+      $("#main").innerHTML=`<article class="card summary">
+        <div class="eyebrow" style="justify-content:center">End of sprint</div>
+        <div class="score">${acc}%</div><h1>Resumen de la sesión</h1>
+        <div class="summary-grid"><div><b>${session.correct}/${session.answered}</b>correctas</div><div><b>${session.answered-session.correct}</b>errores</div><div><b>+${session.xpEarned}</b>XP ganados</div><div><b>${hardest}</b>tema duro</div></div>
+        <p>Precisión total: <b>${lifetimeAccuracy}%</b> (${state.totalCorrect}/${state.totalAnswered}) · En esta visita: <b>${formatDuration(siteSessionSeconds)}</b></p>
+        <div class="summary-actions"><button id="drillMissed">Drill misses & low confidence</button><button id="againBtn">Otro sprint</button></div>
+      </article>`;
+      $("#drillMissed").onclick=()=>{mistakesOnly=true;buildDeck(true)};
+      $("#againBtn").onclick=()=>{mistakesOnly=false;buildDeck(true)};
+      $("#nextBtn").disabled=true;
+    }
+
+    const theory={
+      castellano:[
+        ["Сложные омонимы","<b>sino / si no / sino («судьба»):</b> Pedro no es tonto, <code>sino</code> vago — Педро не глупый, а ленивый; <code>si no</code> se pone las pilas… — если он не возьмётся за ум… <b>revelar/rebelarse:</b> revelar un secreto — раскрыть секрет; rebelarse — восстать, противиться. <b>porque / por qué / porqué / por que:</b> причина / вопрос «почему» / существительное «причина» / сочетание предлога por с относительным словом или союзом."],
+        ["Глагольные перифразы","Структура: [спряжённый вспомогательный глагол + необязательная связка que/de/a/∅ + инфинитив/герундий/причастие]. <b>Обязанность:</b> tener que, haber de, haber que, deber + инфинитив. <b>Вероятность:</b> deber de + инфинитив. Виды: ir a/estar a punto de — начало действия; ponerse a/romper a — начало процесса; estar/seguir/continuar — длительность; volver a — повтор; dejar de — прекращение."],
+        ["Согласование времён","Тип I: si + presente, затем presente/futuro (реальное условие). Тип II: si + imperfecto de subjuntivo, затем condicional (гипотеза). Тип III: si + pluscuamperfecto de subjuntivo, затем condicional compuesto (несбывшееся прошлое). После глагола приказа в прошедшем: <code>Me mandó que yo lo hiciera/hiciese</code> — Он велел мне это сделать."],
+        ["Морфология","Части речи: существительное, определитель/артикль, местоимение, прилагательное, глагол, наречие, предлог, союз, междометие. Типы словосочетаний: SN, SAdj, SAdv, SPrep, SV. <code>más difíciles</code> — группа прилагательного (SAdj); <code>mis</code> — притяжательный определитель; <code>del barrio</code> — предложная группа, определение к существительному (SPrep/CN)."],
+        ["Синтаксические функции","Подлежащее находят по согласованию со сказуемым. CD (прямое дополнение) можно заменить на lo/la/los/las и проверить пассивом. CI (косвенное дополнение) заменяется на le/les; перед другим местоимением le/les превращается в se. Atributo употребляется с ser/estar/parecer. Predicativo относится к глаголу и подлежащему/CD и согласуется с ними. C. agente: por + именная группа. C. régimen: предлог, требуемый глаголом."],
+        ["Исправление формулировок","<code>hubieron muchos errores</code> → <code>hubo muchos errores</code>: безличный haber стоит в единственном числе. После <code>decir</code> не добавляй de: правильно <code>decir que</code>. Исправляй <code>andastes</code> → <code>anduviste</code>, избегай плеоназмов вроде <code>subir arriba</code> («подняться вверх») и повторяющихся слов-паразитов."],
+        ["Орфография и ударение","Agudas (ударение на последнем слоге) получают тильду, если оканчиваются на n/s/гласную; llanas — если оканчиваются не на n/s/гласную; esdrújulas — всегда; sobresdrújulas — почти всегда. Ударные í/ú в зиянии: país, baúl, reía. Диакритические пары: tú/tu, él/el, sé/se, más/mas, qué/que."],
+        ["Лексика и значения","Синонимы, антонимы, многозначность и омонимия, гиперонимы/гипонимы, семантическое поле. Устойчивые выражения: <code>ponerse las pilas</code> — взяться за ум; <code>meter la pata</code> — допустить ошибку; <code>dar en el clavo</code> — попасть в точку."],
+        ["Типы предложений и функции языка","Типы предложений: повествовательные, прямые/косвенные общие и частные вопросы, восклицательные, побудительные, желательные и предположительные. Функции Jakobson: referencial (сообщение о фактах), emotiva (эмоции), apelativa (воздействие), fática (контакт), metalingüística (язык о языке), poética (форма сообщения)."]
+      ],
+      valencia:[
+        ["Вопросительные и восклицательные формы","Восклицание перед прилагательным/наречием: <code>Que bonic!</code> (Как красиво!), <code>Que bé!</code> (Как хорошо!) — que без ударения. Вопросительное местоимение: <code>Què fas?</code> (Что ты делаешь?), <code>No sé què fer.</code> (Не знаю, что делать). Формы quin/quina/quins/quines согласуются с существительным в роде и числе."],
+        ["Настоящее время","У глаголов на -ar форма 1-го лица единственного числа часто оканчивается на -e: <code>parle, estudie, compre, escolte</code>. Многие инхоативные глаголы имеют -(i)sc: <code>preferisc, llegisc, servisc</code>. Запомни неправильные глаголы: ser/ésser, haver, tenir, anar, fer, dir, poder, voler, caldre."],
+        ["Апостроф и ударение","Перед гласной или немой h обычно ставится апостроф: <code>l'escola, l'home</code>. Есть исключения: <code>la universitat, la història, la humanitat, la idea, la indústria, l'illa, l'ungla</code>; <code>el iogurt, el hawaià</code>."],
+        ["Лексика, род и союзы","Мужской род: <code>el costum, el dubte</code>. Женский род: <code>la calor, la dent, la sal</code>. Особый случай: <code>l'anàlisi</code>. Союзы-связки: tanmateix — однако; mentrestant — тем временем; per tant — поэтому; a més a més — кроме того."],
+        ["Литература","<b>Homilies d'Organyà</b> — ранний памятник прозы. Наследие арабского мира связано с al-Andalus и Sharq al-Àndalus. <b>Trobadores</b> и <b>fin'amor</b> — трубадуры и куртуазная любовь под окситанским влиянием. <b>Les Quatre Grans Cròniques:</b> Jaume I / <i>Llibre dels fets</i>, Bernat Desclot, Ramon Muntaner, Pere el Cerimoniós. <b>Ramon Llull:</b> <i>Llibre d'amic e amat</i> и <i>Blanquerna</i>; развитие прозы на народном языке."]
+      ]
+    };
+    function openTheory(kind="castellano"){
+      $$(".theory-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.theory===kind));
+      $("#theoryContent").innerHTML=theory[kind].map(s=>`<section class="theory-section"><h3>${s[0]}</h3><p>${s[1]}</p></section>`).join("");
+      $("#backdrop").classList.add("open");
+    }
+    function closeTheory(){ $("#backdrop").classList.remove("open"); }
+    function updateSubject(subject){
+      state.subject=subject==="mix"?"mix":subject; state.topic="All Topics"; save();
+      $$(".subject-switch button").forEach(b=>b.classList.toggle("active",b.dataset.subject===subject));
+      renderTopics(); refreshCurrentMode();
+    }
+    function formatTime(s){const m=Math.floor(s/60),sec=s%60;return `${m}:${String(sec).padStart(2,"0")}`}
+    function startTimer(){
+      if(timerId)return;
+      state.timerRunning=true; $("#timerBtn").textContent="Ⅱ"; $("#timerBtn").title="Pausar temporizador"; $("#timerBtn").setAttribute("aria-label","Pausar temporizador"); save();
+      timerId=setInterval(()=>{timerSeconds=Math.max(0,timerSeconds-1);$("#timerDisplay").textContent=formatTime(timerSeconds);state.timer=timerSeconds;if(timerSeconds===0){clearInterval(timerId);timerId=null;state.timerRunning=false;studyMode==="flashcards"?showFlashSummary():showSummary()}save()},1000);
+    }
+    function toggleTimer(){
+      if(timerId){clearInterval(timerId);timerId=null;state.timerRunning=false;$("#timerBtn").textContent="▶";$("#timerBtn").title="Reanudar temporizador";$("#timerBtn").setAttribute("aria-label","Reanudar temporizador");save();return}
+      if(timerSeconds<=0)timerSeconds=3600;
+      startTimer();
+    }
+
+    $$(".subject-switch button").forEach(b=>b.onclick=()=>updateSubject(b.dataset.subject));
+    $$(".modebar button").forEach(b=>b.onclick=()=>switchMode(b.dataset.mode));
+    $("#theoryBtn").onclick=()=>openTheory(state.subject==="valencia"?"valencia":"castellano");
+    $("#closeDrawer").onclick=closeTheory;
+    $("#backdrop").onclick=e=>{if(e.target===e.currentTarget)closeTheory()};
+    $$(".theory-tabs button").forEach(b=>b.onclick=()=>openTheory(b.dataset.theory));
+    $("#nextBtn").onclick=()=>{
+      if(studyMode==="flashcards"){revealFlashcard();return}
+      if(!answered)return;
+      if(confidence==="Guessed"&&current){state.lowConfidence[current.id]=true;state.confidence[current.id]="Guessed"}
+      if(confidence==="Solid"&&current){
+        delete state.lowConfidence[current.id];state.confidence[current.id]="Solid";
+        state.xp+=2;session.xpEarned+=2;
+      }
+      save();
+      updatePlayerBar();
+      if(!deck.length){showSummary()}else nextCard();
+    };
+    $("#resetBtn").onclick=()=>{
+      if(confirm("¿Borrar errores y progreso de estudio? Se conservarán tu XP, nivel y tiempo total.")){
+        state.mistakes={};state.confidence={};state.progress={};state.streak={};state.lowConfidence={};state.theoryMastered={};state.correctRun=0;
+        if(timerId){clearInterval(timerId);timerId=null}
+        timerSeconds=3600;state.timer=timerSeconds;state.timerRunning=false;
+        $("#timerDisplay").textContent=formatTime(timerSeconds);
+        save();renderTopics();refreshCurrentMode();updatePlayerBar();
+      }
+    };
+    $("#timerBtn").onclick=toggleTimer;
+    document.addEventListener("keydown",e=>{
+      if(e.key.toLowerCase()==="h"){openTheory(state.subject==="valencia"?"valencia":"castellano");return}
+      if(studyMode==="flashcards"){
+        if((e.key===" "||e.key==="Enter")&&!flashRevealed){e.preventDefault();revealFlashcard()}
+        return;
+      }
+      if(["1","2","3","4"].includes(e.key)&&!answered){selectAnswer(+e.key-1);return}
+      if((e.key==="Enter"||e.key===" ")&&answered){e.preventDefault();$("#nextBtn").click()}
+      if(e.key==="Escape")closeTheory();
+    });
+
+    state.topic ||= "All Topics";
+    $$(".subject-switch button").forEach(b=>b.classList.toggle("active",(b.dataset.subject==="mix"?state.subject==="mix":b.dataset.subject===state.subject)));
+    timerSeconds=state.timer&&state.timer>0?state.timer:3600;
+    $("#timerDisplay").textContent=formatTime(timerSeconds);
+    renderTopics(); updatePlayerBar(); trackSiteTime(); buildDeck(true);
+  </script>
+</body>
+</html>
